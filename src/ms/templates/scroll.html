@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<style>
+{{vars_css}}
+{{base_css}}
+{{prose_css}}
+
+/* scroll: the whole book on one page, with a sticky contents list */
+html { scroll-behavior: smooth; }
+#layout { display: grid; grid-template-columns: 16rem minmax(0, 1fr); }
+#contents {
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  padding: 3.5rem 1.25rem 2rem; border-right: 1px solid var(--rule);
+  font: 0.8rem/1.4 system-ui, sans-serif;
+}
+#contents summary { font-weight: 600; font-size: 0.95rem; cursor: pointer; margin-bottom: 1rem; }
+#contents ol { margin: 0; padding-left: 1.4rem; }
+#contents li { margin: 0.35rem 0; }
+#contents a { color: var(--fg); text-decoration: none; }
+#contents a:hover { color: var(--accent); }
+#contents li.current a { color: var(--accent); font-weight: 600; }
+#contents li.missing a { color: var(--muted); font-style: italic; }
+
+main { padding: 0 1.5rem 8rem; }
+main > * { max-width: var(--measure); margin-left: auto; margin-right: auto; }
+.titlepage {
+  min-height: 100vh; display: flex; flex-direction: column;
+  justify-content: center; align-items: center; text-align: center;
+}
+section.chapter { padding-top: 6rem; }
+
+@media (max-width: 900px) {
+  #layout { display: block; }
+  #contents {
+    position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--rule);
+    padding: 3.5rem 1.25rem 1rem;
+  }
+}
+@media print {
+  #contents { display: none; }
+  .titlepage { min-height: 0; padding: 30vh 0 0; break-after: page; }
+  section.chapter { padding-top: 0; break-before: page; }
+  .titlepage + section.chapter { break-before: auto; }
+}
+</style>
+<script>
+{{theme_js}}
+</script>
+</head>
+<body>
+{{theme_button}}
+<div id="layout">
+  <nav id="contents">
+    <details open>
+      <summary>{{title}}</summary>
+      {{toc}}
+    </details>
+  </nav>
+  <main>
+<header id="title" class="titlepage">
+  <h1>{{title}}</h1>
+  <p class="author">{{author}}</p>
+  <p class="meta">{{words}} words &middot; ~{{pages}} pages<br>Compiled {{built}}</p>
+</header>
+{{chapters}}
+  </main>
+</div>
+<script>
+(function () {
+  // contents: open on wide screens, collapsed on narrow ones
+  if (window.innerWidth <= 900) document.querySelector('#contents details').open = false;
+
+  // highlight the chapter being read
+  var items = {};
+  Array.prototype.forEach.call(document.querySelectorAll('#contents li'), function (li) {
+    var a = li.querySelector('a');
+    if (a) items[a.getAttribute('href').slice(1)] = li;
+  });
+  // the current chapter is the last one whose top has scrolled past a line near the top
+  var sections = Array.prototype.slice.call(document.querySelectorAll('section.chapter'));
+  var current = null, queued = false;
+  function update() {
+    queued = false;
+    var line = 120, found = null;
+    sections.forEach(function (s) { if (s.getBoundingClientRect().top <= line) found = s; });
+    var li = found ? items[found.id] : null;
+    if (li === current) return;
+    if (current) current.classList.remove('current');
+    current = li;
+    if (current) current.classList.add('current');
+  }
+  window.addEventListener('scroll', function () {
+    if (!queued) { queued = true; requestAnimationFrame(update); }
+  }, { passive: true });
+  update();
+})();
+</script>
+</body>
+</html>

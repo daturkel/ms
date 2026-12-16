@@ -7,7 +7,8 @@ from pathlib import Path
 
 from ms.ui import BuildError
 
-BUNDLED_TEMPLATE = Path(__file__).parent / "templates" / "default.html"
+TEMPLATES_DIR = Path(__file__).parent / "templates"
+TEMPLATES = ("chapters", "scroll", "book")  # bundled; anything else is a path
 
 
 DEFAULTS = {
@@ -17,7 +18,7 @@ DEFAULTS = {
     "out": "build",
     "snapshots": "snapshots",
     "outputs": ["md", "html", "stats"],  # what a bare `ms build` produces
-    "template": None,  # None = the bundled default; set a path to use your own
+    "template": "chapters",  # chapters | scroll | book, or a path to your own HTML template
     "start": 1,
     "pad_to": None,
     "name": "",  # base name of every output file; default: slug of the title
@@ -41,8 +42,10 @@ def output_path(args, root: Path, ext: str, suffix: str = "") -> Path:
 
 
 def template_file(args, root: Path) -> Path:
-    """The project's own template if ms.toml names one, else the bundled default."""
-    return root / args.template if args.template else BUNDLED_TEMPLATE
+    """A bundled template by name, otherwise a path relative to the project."""
+    if args.template in TEMPLATES:
+        return TEMPLATES_DIR / f"{args.template}.html"
+    return root / args.template
 
 
 def resolve(raw: dict, root: Path) -> argparse.Namespace:

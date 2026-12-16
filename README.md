@@ -3,7 +3,7 @@
 Compile a folder of numbered markdown chapters into:
 
 - `build/<name>.md`: one markdown file with a title block
-- `build/<name>.html`: a paginated, themed HTML book with a table of contents
+- `build/<name>.html`: the HTML book, in one of three layouts (see Templates)
 - `build/<name>-stats.md`: per-chapter and total word and page counts
 - `build/<name>.docx`: a standard-format manuscript (Times 12pt, double-spaced, title page, running header)
 
@@ -27,6 +27,7 @@ ms build html docx      # any combination
 ms build all            # every output
 
 ms watch                # build the HTML, serve it, rebuild + reload on every change
+ms typora               # write matching Typora themes (light + dark)
 ms lint                 # report problems; exits 1 if any (good for scripts)
 ms lint --fix           # curl straight quotes in the chapters (snapshots first)
 ms snapshot             # timestamped zip of the project source
@@ -44,8 +45,25 @@ with a blank line above.
 Settings live in `ms.toml`: title, author, `out` (output directory), `outputs` (what a
 bare `ms build` makes), and contact details for the manuscript title page. Command-line
 flags such as `--out`, `--chapters`, `--start` and `--pad-to` override it.
-`template = "template.html"` swaps in your own HTML template; the bundled one is
-`src/ms/templates/default.html`. Typora themes matching the HTML are in `typora/`.
+`template` picks the HTML layout (see below).
+
+## Templates
+
+Set `template` in `ms.toml`:
+
+- `chapters` (default): a contents sidebar and one chapter at a time, with previous/next buttons.
+- `scroll`: the whole book on one page, with a sticky contents list that highlights where you are.
+- `book`: simulated pages. The text flows into fixed-size pages; wide windows show a two-page
+  spread (title page on the right, like a real book), narrow ones a single page. Turn pages with
+  the arrow keys, Space, swiping, or the edge buttons.
+- or a path to your own HTML file. It can use these placeholders: `{{title}}`, `{{author}}`,
+  `{{toc}}`, `{{chapters}}`, `{{words}}`, `{{pages}}`, `{{built}}`, plus the shared look:
+  `{{vars_css}}`, `{{base_css}}`, `{{prose_css}}`, `{{theme_js}}`, `{{theme_button}}`.
+
+All three share the same typography (`templates/shared/prose.css` and `base.css`) and light/dark
+palettes (`theme.py`). `ms typora` generates Typora themes from the same files, so the editor,
+the HTML and any template look alike: change the style once and rebuild. It writes
+`<name>.css` and `<name>-dark.css` into Typora's themes folder (`--to DIR` to choose another).
 
 ## Layout
 
@@ -60,7 +78,9 @@ src/ms/
   lint.py         ms lint
   project.py      ms init, snapshot, clean
   serve.py        ms watch: rebuild on change + live-reload preview server
-  templates/      the bundled HTML template
+  theme.py        palettes + the shared CSS/JS fragments templates and Typora use
+  typora.py       ms typora
+  templates/      chapters.html, scroll.html, book.html; shared/ holds the common CSS and JS
 tests/            pytest; helpers in conftest.py
 ```
 

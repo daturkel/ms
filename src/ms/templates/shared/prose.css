@@ -1,0 +1,42 @@
+/* Chapter typography, shared by every HTML template and the generated Typora themes.
+   Every rule is scoped to :is(section.chapter, #write): the first matches chapters in
+   the HTML build, the second is Typora's editing surface. Only one of the two exists
+   on any page, so the same rules apply in both places. */
+
+:is(section.chapter, #write) :is(h1, h2, h3, h4) { line-height: 1.25; font-weight: 600; }
+:is(section.chapter, #write) h1 { font-size: 2rem; margin: 0 0 1.5rem; }
+:is(section.chapter, #write) h2 { font-size: 1.4rem; margin: 2.2rem 0 0.8rem; }
+:is(section.chapter, #write) h3 { font-size: 1.1rem; margin: 1.8rem 0 0.6rem; }
+
+/* book-style paragraphs: no gap, and a paragraph is indented only when it directly
+   follows another paragraph. Chapter openings and paragraphs after a heading,
+   blockquote or scene break are therefore flush left. */
+:is(section.chapter, #write) p { margin: 0; }
+:is(section.chapter, #write) > p + p,
+:is(section.chapter, #write) blockquote p + p { text-indent: var(--indent); }
+
+/* blockquotes: same color, indented, no rule */
+:is(section.chapter, #write) blockquote { margin: 1em 0 1em 2em; padding: 0; border: 0; color: inherit; }
+
+:is(section.chapter, #write) a { color: var(--accent); }
+
+/* scene break: a centered ornament instead of a rule */
+:is(section.chapter, #write) hr {
+  border: 0; height: auto; background: none; overflow: visible;
+  margin: 1.2em 0; text-align: center; color: var(--muted);
+}
+:is(section.chapter, #write) hr::before { content: "*\00a0\00a0*\00a0\00a0*"; }
+
+:is(section.chapter, #write) code {
+  font: 0.85em ui-monospace, Menlo, Consolas, monospace;
+  background: rgba(128, 128, 128, 0.15); padding: 0.1em 0.3em; border-radius: 3px;
+}
+:is(section.chapter, #write) pre {
+  background: rgba(128, 128, 128, 0.12); padding: 1em; overflow-x: auto;
+  border-radius: 4px; line-height: 1.4;
+}
+:is(section.chapter, #write) pre code { background: none; padding: 0; }
+:is(section.chapter, #write) img { max-width: 100%; }
+:is(section.chapter, #write) table { border-collapse: collapse; margin: 1em 0; font-size: 0.9em; }
+:is(section.chapter, #write) :is(th, td) { border: 1px solid var(--rule); padding: 0.4em 0.7em; }
+:is(section.chapter, #write) .footnote { font-size: 0.85em; color: var(--muted); }

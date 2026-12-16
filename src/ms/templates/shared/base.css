@@ -1,0 +1,41 @@
+/* Page basics shared by every HTML template (not used by Typora). */
+* { box-sizing: border-box; }
+html { font-size: var(--size); }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--font); line-height: var(--lh);
+  -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+}
+a { color: var(--accent); }
+
+/* small floating buttons (contents, light/dark) */
+.tool {
+  position: fixed; top: 0.75rem; z-index: 20;
+  width: 2.2rem; height: 2.2rem; padding: 0;
+  background: var(--bg); color: var(--muted);
+  border: 1px solid var(--rule); border-radius: 4px;
+  font: 1.1rem/1 system-ui, sans-serif; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.tool:hover { color: var(--accent); border-color: var(--accent); }
+#toggle-theme { right: 0.75rem; }
+
+/* title page typography (each template lays the title page out itself) */
+.titlepage h1 { font-size: 3rem; font-weight: 600; line-height: 1.25; margin: 0 0 1rem; letter-spacing: 0.02em; }
+.titlepage p { margin: 0; }
+.titlepage .author { font-size: 1.2rem; color: var(--muted); }
+.titlepage .meta { font: 0.8rem/1.6 system-ui, sans-serif; color: var(--muted); margin-top: 3rem; }
+
+.placeholder { color: var(--muted); font-style: italic; }
+section.missing h1 { color: var(--muted); }
+
+/* justified text only on wide screens, where hyphenation keeps word gaps tolerable */
+@media (min-width: 761px) {
+  section.chapter p { text-align: justify; hyphens: auto; }
+  section.chapter blockquote p { text-align: left; hyphens: manual; }
+}
+@media (max-width: 760px) { html { font-size: 17px; } }
+@media print {
+  .tool { display: none !important; }
+  body { background: #fff; color: #000; }
+}

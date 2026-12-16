@@ -22,7 +22,7 @@ title  = "{title}"
 author = ""
 
 # chapters  = "chapters"     # directory containing 1-foo.md, 2-bar.md, ...
-# template  = "template.html"  # your own HTML template; default is bundled
+# template  = "chapters"    # chapters | scroll | book, or a path to your own template
 # out       = "build"        # output directory
 # name      = ""             # base name of the output files; default: slug of the title
 # outputs   = ["md", "html", "stats"]   # what a bare `ms build` makes (also: docx)

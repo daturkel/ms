@@ -10,6 +10,7 @@ Usage: ms <command> [options]
                          with live reload (default output: html).
   ms lint [--fix]        report straight quotes and other problems; exits 1 if any.
                          --fix curls quotes in the chapter files (snapshots first).
+  ms typora [--to DIR]   write Typora themes (light + dark) matching the HTML styling
   ms snapshot            zip the current project state into snapshots/
   ms clean               delete the output directory
   ms init                scaffold ms.toml and chapters/ in the current directory
@@ -31,6 +32,7 @@ from ms.lint import cmd_lint
 from ms.outputs import cmd_build
 from ms.project import cmd_clean, cmd_init, cmd_snapshot
 from ms.serve import cmd_watch
+from ms.typora import cmd_typora
 from ms.ui import BuildError, fail
 
 
@@ -78,6 +80,12 @@ def main():
         "--fix", action="store_true", help="curl quotes in the chapter files (snapshots first)"
     )
     p.set_defaults(fn=cmd_lint)
+
+    p = sub.add_parser("typora", help="write matching Typora themes (light and dark)")
+    p.add_argument(
+        "--to", metavar="DIR", help="where to write them (default: Typora's themes folder)"
+    )
+    p.set_defaults(fn=cmd_typora)
 
     p = sub.add_parser("snapshot", help="timestamped zip of the project source")
     p.set_defaults(fn=cmd_snapshot)

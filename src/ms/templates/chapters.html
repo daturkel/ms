@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<style>
+{{vars_css}}
+{{base_css}}
+{{prose_css}}
+
+/* chapters: contents sidebar + one chapter at a time */
+#app { display: flex; min-height: 100vh; }
+#sidebar {
+  display: none;
+  width: 16rem; flex-shrink: 0; padding: 3.5rem 1.25rem 2rem;
+  border-right: 1px solid var(--rule);
+  font: 0.8rem/1.4 system-ui, sans-serif;
+  position: sticky; top: 0; height: 100vh; overflow-y: auto;
+}
+body.sidebar-open #sidebar { display: block; }
+#sidebar h2 { font-size: 0.95rem; margin: 0 0 1rem; }
+#sidebar ol { margin: 0; padding-left: 1.4rem; }
+#sidebar li { margin: 0.35rem 0; }
+#sidebar a { color: var(--fg); text-decoration: none; }
+#sidebar h2 a { font-weight: 600; }
+#sidebar a:hover { color: var(--accent); }
+#sidebar li.current a { color: var(--accent); font-weight: 600; }
+#sidebar li.missing a { color: var(--muted); font-style: italic; }
+#toggle-sidebar { left: 0.75rem; }
+#main { flex: 1; min-width: 0; padding: 3rem 1.5rem 5rem; }
+#reader { max-width: var(--measure); margin: 0 auto; }
+
+/* only the current page (title page or chapter) is shown */
+.titlepage, section.chapter { display: none; }
+section.chapter.active { display: block; }
+.titlepage.active {
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  min-height: 70vh; text-align: center;
+}
+
+#pager {
+  max-width: var(--measure); margin: 3rem auto 0; padding-top: 1rem;
+  border-top: 1px solid var(--rule);
+  display: flex; justify-content: space-between; gap: 1rem;
+  font: 0.85rem system-ui, sans-serif;
+}
+#pager button {
+  background: none; border: 1px solid var(--rule); color: var(--fg);
+  padding: 0.4rem 1.1rem; border-radius: 4px; cursor: pointer; font: 1.2rem/1 system-ui, sans-serif;
+}
+#pager button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+#pager button:disabled { opacity: 0.3; cursor: default; }
+
+@media (max-width: 760px) {
+  #sidebar {
+    position: fixed; left: 0; top: 0; z-index: 10; width: 80vw; max-width: 18rem;
+    background: var(--bg); box-shadow: 2px 0 12px rgba(0,0,0,.25);
+  }
+}
+@media print {
+  #sidebar, #pager { display: none !important; }
+  .titlepage, section.chapter { display: block; break-before: page; }
+  .titlepage { break-before: auto; }
+}
+</style>
+<script>
+{{theme_js}}
+</script>
+</head>
+<body>
+<button class="tool" id="toggle-sidebar" title="Toggle contents" aria-label="Toggle contents">&#9776;</button>
+{{theme_button}}
+<div id="app">
+  <nav id="sidebar">
+    <h2><a href="#title">{{title}}</a></h2>
+    {{toc}}
+  </nav>
+  <main id="main">
+    <div id="reader">
+<header id="title" class="titlepage">
+  <h1>{{title}}</h1>
+  <p class="author">{{author}}</p>
+  <p class="meta">{{words}} words &middot; ~{{pages}} pages<br>Compiled {{built}}</p>
+</header>
+{{chapters}}
+    </div>
+    <div id="pager">
+      <button id="prev" aria-label="Previous chapter">&larr;</button>
+      <button id="next" aria-label="Next chapter">&rarr;</button>
+    </div>
+  </main>
+</div>
+<script>
+(function () {
+  // pages: the title page, then each chapter
+  var pages = Array.prototype.slice.call(document.querySelectorAll('.titlepage, section.chapter'));
+  var tocItems = Array.prototype.slice.call(document.querySelectorAll('#sidebar li'));
+  var prev = document.getElementById('prev'), next = document.getElementById('next');
+  var cur = 0;
+
+  function show(i, updateHash) {
+    if (i < 0 || i >= pages.length) return;
+    cur = i;
+    pages.forEach(function (s, j) { s.classList.toggle('active', j === i); });
+    // pages[0] is the title page, which has no TOC entry
+    tocItems.forEach(function (li, j) { li.classList.toggle('current', j === i - 1); });
+    prev.disabled = i === 0;
+    next.disabled = i === pages.length - 1;
+    if (updateHash) history.replaceState(null, '', '#' + pages[i].id);
+    window.scrollTo(0, 0);
+  }
+  function fromHash() {
+    var id = location.hash.slice(1);
+    var i = pages.findIndex(function (s) { return s.id === id; });
+    show(i < 0 ? 0 : i, false);
+  }
+  function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+  // sidebar: open by default on wide screens, closed on narrow; remembered
+  var saved = load('sidebar');
+  var open = saved === null ? window.innerWidth > 760 : saved === '1';
+  function setSidebar(o) { open = o; document.body.classList.toggle('sidebar-open', o); store('sidebar', o ? '1' : '0'); }
+  document.body.classList.toggle('sidebar-open', open);
+  document.getElementById('toggle-sidebar').onclick = function () { setSidebar(!open); };
+  // on narrow screens, picking a chapter closes the overlay
+  document.getElementById('sidebar').addEventListener('click', function (e) {
+    if (e.target.tagName === 'A' && window.innerWidth <= 760) setSidebar(false);
+  });
+
+  prev.onclick = function () { show(cur - 1, true); };
+  next.onclick = function () { show(cur + 1, true); };
+  document.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'ArrowLeft') show(cur - 1, true);
+    if (e.key === 'ArrowRight') show(cur + 1, true);
+  });
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+})();
+</script>
+</body>
+</html>

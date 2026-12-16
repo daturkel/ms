@@ -1,0 +1,31 @@
+/* Typora-only layer: maps our palette onto Typora's own variables (sidebar, file tree)
+   and overrides Typora's defaults so chapters match the HTML build. */
+:root {
+  --bg-color: var(--bg);
+  --text-color: var(--fg);
+  --md-char-color: var(--md-char);
+  --meta-content-color: var(--muted);
+  --side-bar-bg-color: var(--panel);
+  --window-border: 1px solid var(--rule);
+  --active-file-bg-color: var(--active);
+  --active-file-text-color: inherit;
+  --active-file-border-color: var(--accent);
+  --item-hover-bg-color: var(--hover);
+  --item-hover-text-color: inherit;
+  --primary-color: var(--accent);
+  --monospace: ui-monospace, Menlo, Consolas, monospace;
+}
+
+html { font-size: var(--size); }
+html, body, #write { background: var(--bg); color: var(--fg); }
+body { font-family: var(--font); line-height: var(--lh); }
+
+#write {
+  max-width: var(--measure);
+  padding: 3rem 0 5rem;
+  box-sizing: content-box;
+}
+#write code, #write .md-fences {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  background: rgba(128, 128, 128, 0.12);
+}

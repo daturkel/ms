@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from conftest import names, run, write_book
 
@@ -131,3 +133,56 @@ def test_name_key_overrides_slug(tmp_path):
     )
     run(tmp_path, "build", "md", "docx")
     assert names(tmp_path) == {"author_my-book.md", "author_my-book.docx"}
+
+
+@pytest.mark.parametrize("template", ["chapters", "scroll", "book"])
+def test_bundled_templates_build_cleanly(tmp_path, template):
+    write_book(tmp_path)
+    (tmp_path / "ms.toml").write_text(f'title = "T"\ntemplate = "{template}"\n', encoding="utf-8")
+    run(tmp_path, "build", "html")
+    page = (tmp_path / "build" / "t.html").read_text(encoding="utf-8")
+    assert not re.search(r"\{\{\w+\}\}", page)  # every placeholder was filled
+    assert ":is(section.chapter, #write)" in page  # shared prose CSS
+    assert "--indent:" in page and 'data-theme="dark"' in page  # shared palette variables
+    assert 'id="toggle-theme"' in page and 'id="ch1"' in page and 'id="title"' in page
+
+
+def test_custom_template_path(tmp_path):
+    write_book(tmp_path)
+    (tmp_path / "mine.html").write_text("<h1>{{title}}</h1>{{chapters}}", encoding="utf-8")
+    (tmp_path / "ms.toml").write_text('title = "T"\ntemplate = "mine.html"\n', encoding="utf-8")
+    run(tmp_path, "build", "html")
+    page = (tmp_path / "build" / "t.html").read_text(encoding="utf-8")
+    assert page.startswith("<h1>T</h1>") and 'id="ch3"' in page
+
+
+def test_unknown_template_error_names_the_bundled_ones(tmp_path, capsys):
+    write_book(tmp_path)
+    (tmp_path / "ms.toml").write_text('title = "T"\ntemplate = "nope.html"\n', encoding="utf-8")
+    with pytest.raises(SystemExit):
+        run(tmp_path, "build", "html")
+    err = " ".join(capsys.readouterr().err.split())  # rich wraps long lines
+    assert "template not found" in err and "chapters, scroll, book" in err
+
+
+def test_typora_writes_light_and_dark_themes(tmp_path):
+    write_book(tmp_path)
+    dest = tmp_path / "themes"
+    dest.mkdir()
+    run(tmp_path, "typora", "--to", str(dest))
+    light = (dest / "t.css").read_text(encoding="utf-8")
+    dark = (dest / "t-dark.css").read_text(encoding="utf-8")
+    assert "--bg: #faf8f4" in light and "--bg: #1b1a18" in dark
+    for css in (light, dark):
+        assert (
+            "#write" in css
+            and "--side-bar-bg-color" in css
+            and ":is(section.chapter, #write)" in css
+        )
+
+
+def test_typora_missing_folder_is_an_error(tmp_path, capsys):
+    write_book(tmp_path)
+    with pytest.raises(SystemExit):
+        run(tmp_path, "typora", "--to", str(tmp_path / "nowhere"))
+    assert "theme folder not found" in capsys.readouterr().err

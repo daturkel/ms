@@ -1,12 +1,13 @@
-"""The paginated HTML book."""
+"""The HTML book. The layout comes from the chosen template (chapters, scroll or book)."""
 
 import html
 import re
 from datetime import datetime
 
 from ms.chapters import count_words, load, page_estimate
-from ms.config import output_path, template_file
+from ms.config import TEMPLATES, output_path, template_file
 from ms.outputs.common import report
+from ms.theme import THEME_BUTTON, shared, vars_css
 from ms.ui import BuildError
 
 
@@ -25,7 +26,9 @@ def cmd_html(args, root):
     chapters = load(args, root)
     template_path = template_file(args, root)
     if not template_path.exists():
-        raise BuildError(f"template not found: {template_path}")
+        raise BuildError(
+            f"template not found: {template_path} (bundled templates: {', '.join(TEMPLATES)})"
+        )
     template = template_path.read_text(encoding="utf-8")
 
     md = markdown.Markdown(extensions=["extra", "sane_lists", "smarty", "toc", "footnotes"])
@@ -51,6 +54,12 @@ def cmd_html(args, root):
         "words": f"{count_words(chapters):,}",
         "pages": str(page_estimate(count_words(chapters))),
         "built": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        # the shared look, so every template (and Typora) styles the book the same way
+        "vars_css": vars_css(),
+        "base_css": shared("base.css"),
+        "prose_css": shared("prose.css"),
+        "theme_js": shared("theme.js"),
+        "theme_button": THEME_BUTTON,
     }
     page = re.sub(r"\{\{(\w+)\}\}", lambda m: subs.get(m.group(1), m.group(0)), template)
 
