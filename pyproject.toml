@@ -1,0 +1,17 @@
+[project]
+name = "bookbuild"
+version = "0.1.0"
+description = "Compile numbered markdown chapters into a master markdown file, a paginated HTML book, stats, and a manuscript-format .docx"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["markdown", "python-docx", "rich"]
+
+[project.scripts]
+book = "bookbuild.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = ["pytest"]
