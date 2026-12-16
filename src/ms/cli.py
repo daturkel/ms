@@ -3,7 +3,7 @@
 Usage: ms <command> [options]
 
   ms build [OUTPUT...]   write outputs: md, html, stats, docx (or `all`).
-                         With none given, builds the `outputs` list from book.toml
+                         With none given, builds the `outputs` list from ms.toml
                          (default: md html stats).
   ms watch [OUTPUT...]   build, then rebuild on every change and serve the HTML
                          with live reload (default output: html).
@@ -11,14 +11,14 @@ Usage: ms <command> [options]
                          --fix curls quotes in the chapter files (snapshots first).
   ms snapshot            zip the current project state into snapshots/
   ms clean               delete the output directory
-  ms init                scaffold book.toml and chapters/ in the current directory
+  ms init                scaffold ms.toml and chapters/ in the current directory
 
 Chapter files are named like 1-foo.md, 2-bar.md, 4-baz.md. Numbers may be
 missing; gaps become placeholder chapters in the output. Source files are only
 ever modified by `ms lint --fix`.
 
 Run `ms <command>` from the book's directory (or pass --root). Options live in
-book.toml; command-line flags override it.
+ms.toml; command-line flags override it.
 """
 import argparse
 import html
@@ -234,7 +234,7 @@ def cmd_stats(args, root):
 
 
 def template_file(args, root: Path) -> Path:
-    """The project's own template if book.toml names one, else the bundled default."""
+    """The project's own template if ms.toml names one, else the bundled default."""
     return root / args.template if args.template else BUNDLED_TEMPLATE
 
 
@@ -448,7 +448,7 @@ def cmd_docx(args, root):
     short_title = args.short_title or args.title
     address = [args.address] if isinstance(args.address, str) else list(args.address or [])
     if not (args.author and (address or args.email or args.phone)):
-        warn("no contact details in book.toml (author, address, email, phone); "
+        warn("no contact details in ms.toml (author, address, email, phone); "
              "the title page will be sparse")
 
     doc = Document()
@@ -684,7 +684,7 @@ def cmd_watch(args, root, raw):
     try:
         while True:
             try:
-                a = resolve(raw, root)   # re-read book.toml every pass
+                a = resolve(raw, root)   # re-read ms.toml every pass
                 sig = signature(a)
                 if sig != last:
                     last = sig
@@ -760,7 +760,7 @@ author = ""
 
 
 def cmd_init(args, root):
-    """Scaffold book.toml and chapters/ in the project directory."""
+    """Scaffold ms.toml and chapters/ in the project directory."""
     toml_path = root / args.config
     if toml_path.exists():
         raise BuildError(f"{toml_path.name} already exists in {root}")
@@ -830,10 +830,12 @@ DEFAULTS = {
 
 
 def resolve(raw: dict, root: Path) -> argparse.Namespace:
-    """Merge command-line values over book.toml over built-in defaults."""
+    """Merge command-line values over ms.toml over built-in defaults."""
     args = argparse.Namespace(**raw)
     cfg = {}
     cfg_path = root / args.config
+    if not cfg_path.exists() and args.config == "ms.toml" and (root / "book.toml").exists():
+        warn("found book.toml but no ms.toml; rename it to ms.toml (the default config name)")
     if cfg_path.exists():
         try:
             with open(cfg_path, "rb") as f:
@@ -852,8 +854,8 @@ def resolve(raw: dict, root: Path) -> argparse.Namespace:
 def main():
     ap = argparse.ArgumentParser(prog="ms", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", default=".", help="project directory (default: current)")
-    ap.add_argument("--config", default="book.toml", help="config file, relative to root (default: book.toml)")
-    # every option below falls back to book.toml, then to the built-in default
+    ap.add_argument("--config", default="ms.toml", help="config file, relative to root (default: ms.toml)")
+    # every option below falls back to ms.toml, then to the built-in default
     ap.add_argument("--chapters", help="chapters subdirectory")
     ap.add_argument("--out", help="output directory (default: build)")
     ap.add_argument("--start", type=int, help="first chapter number to expect")
@@ -883,7 +885,7 @@ def main():
     p = sub.add_parser("clean", help="delete the output directory")
     p.set_defaults(fn=cmd_clean)
 
-    p = sub.add_parser("init", help="scaffold book.toml and chapters/ here")
+    p = sub.add_parser("init", help="scaffold ms.toml and chapters/ here")
     p.set_defaults(fn=cmd_init)
 
     args = ap.parse_args()

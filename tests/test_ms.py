@@ -61,7 +61,7 @@ def write_book(tmp_path):
     ch.mkdir()
     (ch / "1-one.md").write_text('# One\n\n"Straight" and “curly”. Two words.\n', encoding="utf-8")
     (ch / "3-three.md").write_text("# *Three*\n\nBody here.\n", encoding="utf-8")
-    (tmp_path / "book.toml").write_text('title = "T"\nauthor = "A Writer"\n', encoding="utf-8")
+    (tmp_path / "ms.toml").write_text('title = "T"\nauthor = "A Writer"\n', encoding="utf-8")
 
 
 def run(tmp_path, *argv):
@@ -110,7 +110,7 @@ def test_docx_scene_break_and_title(tmp_path):
 
 def test_init_scaffolds_and_refuses_overwrite(tmp_path):
     run(tmp_path, "init")
-    assert (tmp_path / "book.toml").exists()
+    assert (tmp_path / "ms.toml").exists()
     assert (tmp_path / "chapters" / "1-first-chapter.md").exists()
     with pytest.raises(SystemExit):
         run(tmp_path, "init")
@@ -118,11 +118,11 @@ def test_init_scaffolds_and_refuses_overwrite(tmp_path):
 
 def test_bad_config_is_reported_not_traceback(tmp_path, capsys):
     write_book(tmp_path)
-    (tmp_path / "book.toml").write_text("title = \n", encoding="utf-8")
+    (tmp_path / "ms.toml").write_text("title = \n", encoding="utf-8")
     with pytest.raises(SystemExit) as e:
         run(tmp_path, "build")
     assert e.value.code == 1
-    assert "book.toml" in capsys.readouterr().err
+    assert "ms.toml" in capsys.readouterr().err
 
 
 def names(tmp_path):
@@ -149,7 +149,7 @@ def test_build_all(tmp_path):
 
 def test_outputs_from_config(tmp_path):
     write_book(tmp_path)
-    (tmp_path / "book.toml").write_text('title = "T"\noutputs = ["md"]\n', encoding="utf-8")
+    (tmp_path / "ms.toml").write_text('title = "T"\noutputs = ["md"]\n', encoding="utf-8")
     run(tmp_path, "build")
     assert names(tmp_path) == {"master.md"}
 
@@ -182,3 +182,10 @@ def test_lint_exit_status(tmp_path):
 def test_no_command_prints_help(tmp_path, capsys):
     run(tmp_path)
     assert "ms build" in capsys.readouterr().out
+
+
+def test_legacy_book_toml_gets_a_rename_hint(tmp_path, capsys):
+    write_book(tmp_path)
+    (tmp_path / "ms.toml").rename(tmp_path / "book.toml")
+    run(tmp_path, "build", "md")
+    assert "rename it to ms.toml" in capsys.readouterr().err

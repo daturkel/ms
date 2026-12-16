@@ -17,7 +17,7 @@ uv tool install --editable ~/code/ms    # puts `ms` on your PATH
 
 ```sh
 mkdir my-novel && cd my-novel
-ms init                 # writes book.toml and chapters/1-first-chapter.md
+ms init                 # writes ms.toml and chapters/1-first-chapter.md
 
 ms build                # the default outputs: md html stats
 ms build docx           # just the manuscript
@@ -39,7 +39,7 @@ with a blank line above.
 
 ## Config
 
-Settings live in `book.toml`: title, author, `out` (output directory), `outputs` (what a
+Settings live in `ms.toml`: title, author, `out` (output directory), `outputs` (what a
 bare `ms build` makes), and contact details for the manuscript title page. Command-line
 flags such as `--out`, `--chapters`, `--start` and `--pad-to` override it.
 `template = "template.html"` swaps in your own HTML template; the bundled one is
