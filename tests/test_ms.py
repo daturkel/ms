@@ -77,10 +77,10 @@ def test_build_outputs_and_gap_placeholder(tmp_path):
     write_book(tmp_path)
     run(tmp_path, "build")
     out = tmp_path / "build"
-    assert {"master.md", "book.html", "stats.md"} <= {p.name for p in out.iterdir()}
-    assert "Chapter 2" in (out / "master.md").read_text(encoding="utf-8")   # placeholder
-    assert "<em>Three</em>" in (out / "book.html").read_text(encoding="utf-8")
-    stats = (out / "stats.md").read_text(encoding="utf-8")
+    assert {"t.md", "t.html", "t-stats.md"} <= {p.name for p in out.iterdir()}
+    assert "Chapter 2" in (out / "t.md").read_text(encoding="utf-8")   # placeholder
+    assert "<em>Three</em>" in (out / "t.html").read_text(encoding="utf-8")
+    stats = (out / "t-stats.md").read_text(encoding="utf-8")
     assert "*not written*" in stats and "| | **Total** | **7** |" in stats
 
 
@@ -103,7 +103,7 @@ def test_docx_scene_break_and_title(tmp_path):
     write_book(tmp_path)
     (tmp_path / "chapters" / "3-three.md").write_text("# *Three*\n\nBody.\n\n---\n\nMore.\n", encoding="utf-8")
     run(tmp_path, "build", "docx")
-    doc = Document(tmp_path / "build" / "manuscript.docx")
+    doc = Document(tmp_path / "build" / "t.docx")
     texts = [p.text for p in doc.paragraphs]
     assert "#" in texts and "Three" in texts and "ONE" not in texts[:1]
 
@@ -132,26 +132,26 @@ def names(tmp_path):
 def test_build_default_excludes_docx(tmp_path):
     write_book(tmp_path)
     run(tmp_path, "build")
-    assert names(tmp_path) == {"master.md", "book.html", "stats.md"}
+    assert names(tmp_path) == {"t.md", "t.html", "t-stats.md"}
 
 
 def test_build_named_outputs_only(tmp_path):
     write_book(tmp_path)
     run(tmp_path, "build", "docx", "stats")
-    assert names(tmp_path) == {"manuscript.docx", "stats.md"}
+    assert names(tmp_path) == {"t.docx", "t-stats.md"}
 
 
 def test_build_all(tmp_path):
     write_book(tmp_path)
     run(tmp_path, "build", "all")
-    assert names(tmp_path) == {"master.md", "book.html", "stats.md", "manuscript.docx"}
+    assert names(tmp_path) == {"t.md", "t.html", "t-stats.md", "t.docx"}
 
 
 def test_outputs_from_config(tmp_path):
     write_book(tmp_path)
     (tmp_path / "ms.toml").write_text('title = "T"\noutputs = ["md"]\n', encoding="utf-8")
     run(tmp_path, "build")
-    assert names(tmp_path) == {"master.md"}
+    assert names(tmp_path) == {"t.md"}
 
 
 def test_unknown_output_is_an_error(tmp_path, capsys):
@@ -165,7 +165,7 @@ def test_unknown_output_is_an_error(tmp_path, capsys):
 def test_out_flag_and_clean(tmp_path):
     write_book(tmp_path)
     run(tmp_path, "--out", "dist", "build", "md")
-    assert (tmp_path / "dist" / "master.md").exists()
+    assert (tmp_path / "dist" / "t.md").exists()
     run(tmp_path, "--out", "dist", "clean")
     assert not (tmp_path / "dist").exists()
 
@@ -189,3 +189,18 @@ def test_legacy_book_toml_gets_a_rename_hint(tmp_path, capsys):
     (tmp_path / "ms.toml").rename(tmp_path / "book.toml")
     run(tmp_path, "build", "md")
     assert "rename it to ms.toml" in capsys.readouterr().err
+
+
+def test_output_names_share_one_stem(tmp_path):
+    write_book(tmp_path)
+    (tmp_path / "ms.toml").write_text('title = "My Book: A Novel"\n', encoding="utf-8")
+    run(tmp_path, "build", "all")
+    assert names(tmp_path) == {"my-book-a-novel.md", "my-book-a-novel.html",
+                               "my-book-a-novel-stats.md", "my-book-a-novel.docx"}
+
+
+def test_name_key_overrides_slug(tmp_path):
+    write_book(tmp_path)
+    (tmp_path / "ms.toml").write_text('title = "T"\nname = "author_my-book"\n', encoding="utf-8")
+    run(tmp_path, "build", "md", "docx")
+    assert names(tmp_path) == {"author_my-book.md", "author_my-book.docx"}

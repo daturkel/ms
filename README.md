@@ -2,10 +2,12 @@
 
 Compile a folder of numbered markdown chapters into:
 
-- `build/master.md`: one markdown file with a title block
-- `build/book.html`: a paginated, themed HTML book with a table of contents
-- `build/stats.md`: per-chapter and total word and page counts
-- `build/manuscript.docx`: a standard-format manuscript (Times 12pt, double-spaced, title page, running header)
+- `build/<name>.md`: one markdown file with a title block
+- `build/<name>.html`: a paginated, themed HTML book with a table of contents
+- `build/<name>-stats.md`: per-chapter and total word and page counts
+- `build/<name>.docx`: a standard-format manuscript (Times 12pt, double-spaced, title page, running header)
+
+`<name>` is `name` from `ms.toml`, or a slug of the title ("My Book" -> `my-book`).
 
 ## Install
 

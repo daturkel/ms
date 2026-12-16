@@ -2,7 +2,8 @@
 
 Usage: ms <command> [options]
 
-  ms build [OUTPUT...]   write outputs: md, html, stats, docx (or `all`).
+  ms build [OUTPUT...]   write outputs: md, html, stats, docx (or `all`),
+                         named after the book: <name>.md, <name>.html, ...
                          With none given, builds the `outputs` list from ms.toml
                          (default: md html stats).
   ms watch [OUTPUT...]   build, then rebuild on every change and serve the HTML
@@ -197,7 +198,7 @@ def build_master(chapters, header=""):
 
 def cmd_md(args, root):
     chapters = load_chapters(root / args.chapters, args.start, args.pad_to)
-    out = root / args.out / args.master_name
+    out = output_path(args, root, "md")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(build_master(chapters, title_block(args, chapters)), encoding="utf-8")
     report(chapters, out)
@@ -227,10 +228,19 @@ def build_stats(args, chapters) -> str:
 
 def cmd_stats(args, root):
     chapters = load_chapters(root / args.chapters, args.start, args.pad_to)
-    out = root / args.out / args.stats_name
+    out = output_path(args, root, "md", "-stats")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(build_stats(args, chapters), encoding="utf-8")
     report(chapters, out)
+
+
+def slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "book"
+
+
+def output_path(args, root: Path, ext: str, suffix: str = "") -> Path:
+    """build/<name><suffix>.<ext>, where <name> is `name` from ms.toml or a slug of the title."""
+    return root / args.out / f"{args.name or slug(args.title)}{suffix}.{ext}"
 
 
 def template_file(args, root: Path) -> Path:
@@ -286,7 +296,7 @@ def cmd_html(args, root):
     }
     page = re.sub(r"\{\{(\w+)\}\}", lambda m: subs.get(m.group(1), m.group(0)), template)
 
-    out = root / args.out / args.html_name
+    out = output_path(args, root, "html")
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(out.name + ".tmp")
     tmp.write_text(page, encoding="utf-8")
@@ -535,7 +545,7 @@ def cmd_docx(args, root):
 
     doc.core_properties.title = args.title
     doc.core_properties.author = args.author
-    out = root / args.out / args.docx_name
+    out = output_path(args, root, "docx")
     out.parent.mkdir(parents=True, exist_ok=True)
     doc.save(out)
     report(chapters, out)
@@ -583,7 +593,7 @@ def cmd_lint(args, root):
 
 # ---------------------------------------------------------------- watch + live reload
 
-# Injected into the page as it is served (book.html on disk stays clean). Polls the
+# Injected into the page as it is served (the HTML file on disk stays clean). Polls the
 # server's version endpoint and reloads when the build changes, keeping scroll position.
 LIVE_RELOAD_JS = """<script>
 (function () {
@@ -672,7 +682,7 @@ def cmd_watch(args, root, raw):
         paths = list((root / a.chapters).glob("*.md")) + [template_file(a, root), root / a.config]
         return tuple((str(p), p.stat().st_mtime_ns) for p in sorted(paths) if p.exists())
 
-    server, port = start_server(root / args.out, args.html_name, args.port)
+    server, port = start_server(root / args.out, output_path(args, root, "html").name, args.port)
     url = f"http://127.0.0.1:{port}/"
     console.print(Text.assemble(("watching ", "bold"), "chapters, template and config  ",
                                 ("→ ", "dim"), (url, "underline cyan")))
@@ -744,6 +754,7 @@ author = ""
 # chapters  = "chapters"     # directory containing 1-foo.md, 2-bar.md, ...
 # template  = "template.html"  # your own HTML template; default is bundled
 # out       = "build"        # output directory
+# name      = ""             # base name of the output files; default: slug of the title
 # outputs   = ["md", "html", "stats"]   # what a bare `ms build` makes (also: docx)
 # snapshots = "snapshots"    # snapshot zips go here
 # start     = 1              # first chapter number to expect
@@ -815,11 +826,8 @@ DEFAULTS = {
     "template": None,   # None = the bundled default; set a path to use your own
     "start": 1,
     "pad_to": None,
-    "master_name": "master.md",
-    "html_name": "book.html",
-    "stats_name": "stats.md",
+    "name": "",   # base name of every output file; default: slug of the title
     # manuscript export
-    "docx_name": "manuscript.docx",
     "byline": "",        # name on the title page byline; defaults to author (set for a pen name)
     "surname": "",       # page header; defaults to last word of byline
     "short_title": "",   # page header; defaults to title
