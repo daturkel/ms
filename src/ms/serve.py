@@ -25,7 +25,10 @@ LIVE_RELOAD_JS = """<script>
       .then(function (r) { return r.text(); })
       .then(function (v) {
         if (version === null) version = v;
-        else if (v !== version) { sessionStorage.setItem('lr_scroll', window.scrollY); location.reload(); }
+        else if (v !== version) {
+          sessionStorage.setItem('lr_scroll', window.scrollY);
+          location.reload();
+        }
       })
       .catch(function () {});
   }, 500);
@@ -48,7 +51,7 @@ def make_handler(directory: Path, html_name: str):
         def __init__(self, *a, **kw):
             super().__init__(*a, directory=str(directory), **kw)
 
-        def log_message(self, *a):
+        def log_message(self, format, *args):  # keep the terminal quiet
             pass
 
         def _send(self, body: bytes, ctype: str, status: int = 200):
@@ -104,8 +107,14 @@ def cmd_watch(args, root, raw):
 
     server, port = start_server(root / args.out, output_path(args, root, "html").name, args.port)
     url = f"http://127.0.0.1:{port}/"
-    console.print(Text.assemble(("watching ", "bold"), "chapters, template and config  ",
-                                ("→ ", "dim"), (url, "underline cyan")))
+    console.print(
+        Text.assemble(
+            ("watching ", "bold"),
+            "chapters, template and config  ",
+            ("→ ", "dim"),
+            (url, "underline cyan"),
+        )
+    )
     note("Ctrl-C to stop")
     if args.open:
         webbrowser.open(url)
@@ -114,17 +123,20 @@ def cmd_watch(args, root, raw):
     try:
         while True:
             try:
-                a = resolve(raw, root)   # re-read ms.toml every pass
+                a = resolve(raw, root)  # re-read ms.toml every pass
                 sig = signature(a)
                 if sig != last:
                     last = sig
                     reset_warnings()
-                    console.print(Text.assemble((f"[{datetime.now():%H:%M:%S}] ", "dim"),
-                                                "change detected, rebuilding"))
+                    console.print(
+                        Text.assemble(
+                            (f"[{datetime.now():%H:%M:%S}] ", "dim"), "change detected, rebuilding"
+                        )
+                    )
                     build_outputs(a, root, names)
                 last_err = None
-            except BuildError as e:      # a bad edit shouldn't kill the watcher
-                if str(e) != last_err:   # report each distinct error once
+            except BuildError as e:  # a bad edit shouldn't kill the watcher
+                if str(e) != last_err:  # report each distinct error once
                     fail(str(e))
                     last_err = str(e)
             time.sleep(args.interval)

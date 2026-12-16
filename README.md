@@ -68,4 +68,10 @@ tests/            pytest; helpers in conftest.py
 
 ```sh
 uv run pytest
+uv run ruff check . && uv run ruff format .
+uv run ty check
+uv run pre-commit install    # once per clone: runs the checks below on every commit
 ```
+
+The pre-commit hooks are whitespace/TOML/YAML hygiene, `ruff check --fix`, `ruff format` and
+`ty check`. ruff and ty run through `uv`, so they use the versions pinned in `uv.lock`.

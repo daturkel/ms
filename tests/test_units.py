@@ -8,10 +8,16 @@ from ms.outputs import html as html_out
 def test_parse_blocks_scene_breaks_and_quotes():
     text = "# T\n\nOne\nwrapped.\n\n> q1\n>\n> q2\n\n***\n\nAfter."
     kinds = [(k, t) for k, t, _ in docx_out.parse_blocks(text)]
-    assert kinds == [("h1", "T"), ("para", "One wrapped."), ("quote", "q1"),
-                     ("quote", "q2"), ("break", ""), ("para", "After.")]
+    assert kinds == [
+        ("h1", "T"),
+        ("para", "One wrapped."),
+        ("quote", "q1"),
+        ("quote", "q2"),
+        ("break", ""),
+        ("para", "After."),
+    ]
     groups = [g for k, _, g in docx_out.parse_blocks(text) if k == "quote"]
-    assert groups[0] == groups[1]          # one blockquote, two paragraphs
+    assert groups[0] == groups[1]  # one blockquote, two paragraphs
 
 
 def make_chapter(num, text, name="x"):

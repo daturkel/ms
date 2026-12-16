@@ -34,7 +34,7 @@ def reset_warnings() -> None:
 
 
 def warn(msg: str) -> None:
-    if msg in _seen_warnings:   # `build` loads the chapters once per output
+    if msg in _seen_warnings:  # `build` loads the chapters once per output
         return
     _seen_warnings.add(msg)
     errconsole.print(Text.assemble(("warning ", "bold yellow"), msg))

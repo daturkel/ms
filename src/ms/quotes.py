@@ -22,12 +22,14 @@ def curl_quotes(s: str) -> str:
             continue
         prev = s[i - 1] if i else ""
         nxt = s[i + 1] if i + 1 < len(s) else ""
-        opening = (not prev or prev.isspace() or prev in OPENERS) and bool(nxt) and not nxt.isspace()
+        opening = (
+            (not prev or prev.isspace() or prev in OPENERS) and bool(nxt) and not nxt.isspace()
+        )
         if ch == '"':
             out.append("“" if opening else "”")
         elif prev.isalnum():
             out.append("’")
-        elif opening and not ELISION_RE.match(s[i + 1:]):
+        elif opening and not ELISION_RE.match(s[i + 1 :]):
             out.append("‘")
         else:
             out.append("’")

@@ -9,6 +9,7 @@ from ms.outputs.common import report
 
 def build_stats(args, chapters) -> str:
     """Markdown table of per-chapter and total word and page counts."""
+
     def pages(words):
         return f"{words / WORDS_PER_PAGE:.1f}"
 
@@ -24,8 +25,10 @@ def build_stats(args, chapters) -> str:
         rows.append(f"| {ch['num']} | {title} | {words:,} | {pages(words)} |")
     rows.append(f"| | **Total** | **{total:,}** | **{pages(total)}** |")
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
-    header = (f"# {args.title}: stats\n\n"
-              f"Compiled {stamp} · pages estimated at {WORDS_PER_PAGE} words per page\n")
+    header = (
+        f"# {args.title}: stats\n\n"
+        f"Compiled {stamp} · pages estimated at {WORDS_PER_PAGE} words per page\n"
+    )
     return header + "\n" + "\n".join(rows) + "\n"
 
 

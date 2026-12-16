@@ -1,5 +1,4 @@
 import pytest
-
 from conftest import names, run, write_book
 
 
@@ -8,7 +7,7 @@ def test_build_outputs_and_gap_placeholder(tmp_path):
     run(tmp_path, "build")
     out = tmp_path / "build"
     assert {"t.md", "t.html", "t-stats.md"} <= {p.name for p in out.iterdir()}
-    assert "Chapter 2" in (out / "t.md").read_text(encoding="utf-8")   # placeholder
+    assert "Chapter 2" in (out / "t.md").read_text(encoding="utf-8")  # placeholder
     assert "<em>Three</em>" in (out / "t.html").read_text(encoding="utf-8")
     stats = (out / "t-stats.md").read_text(encoding="utf-8")
     assert "*not written*" in stats and "| | **Total** | **7** |" in stats
@@ -30,8 +29,11 @@ def test_lint_fix_rewrites_and_snapshots(tmp_path):
 
 def test_docx_scene_break_and_title(tmp_path):
     from docx import Document
+
     write_book(tmp_path)
-    (tmp_path / "chapters" / "3-three.md").write_text("# *Three*\n\nBody.\n\n---\n\nMore.\n", encoding="utf-8")
+    (tmp_path / "chapters" / "3-three.md").write_text(
+        "# *Three*\n\nBody.\n\n---\n\nMore.\n", encoding="utf-8"
+    )
     run(tmp_path, "build", "docx")
     doc = Document(tmp_path / "build" / "t.docx")
     texts = [p.text for p in doc.paragraphs]
@@ -98,11 +100,11 @@ def test_out_flag_and_clean(tmp_path):
 
 def test_lint_exit_status(tmp_path):
     write_book(tmp_path)
-    with pytest.raises(SystemExit) as e:        # straight quotes present
+    with pytest.raises(SystemExit) as e:  # straight quotes present
         run(tmp_path, "lint")
     assert e.value.code == 1
-    run(tmp_path, "lint", "--fix")              # fixing succeeds
-    run(tmp_path, "lint")                       # clean now: exits 0 (no SystemExit)
+    run(tmp_path, "lint", "--fix")  # fixing succeeds
+    run(tmp_path, "lint")  # clean now: exits 0 (no SystemExit)
 
 
 def test_no_command_prints_help(tmp_path, capsys):
@@ -110,17 +112,22 @@ def test_no_command_prints_help(tmp_path, capsys):
     assert "ms build" in capsys.readouterr().out
 
 
-
 def test_output_names_share_one_stem(tmp_path):
     write_book(tmp_path)
     (tmp_path / "ms.toml").write_text('title = "My Book: A Novel"\n', encoding="utf-8")
     run(tmp_path, "build", "all")
-    assert names(tmp_path) == {"my-book-a-novel.md", "my-book-a-novel.html",
-                               "my-book-a-novel-stats.md", "my-book-a-novel.docx"}
+    assert names(tmp_path) == {
+        "my-book-a-novel.md",
+        "my-book-a-novel.html",
+        "my-book-a-novel-stats.md",
+        "my-book-a-novel.docx",
+    }
 
 
 def test_name_key_overrides_slug(tmp_path):
     write_book(tmp_path)
-    (tmp_path / "ms.toml").write_text('title = "T"\nname = "author_my-book"\n', encoding="utf-8")
+    (tmp_path / "ms.toml").write_text(
+        'title = "T"\nname = "author_my-book"\n', encoding="utf-8"
+    )
     run(tmp_path, "build", "md", "docx")
     assert names(tmp_path) == {"author_my-book.md", "author_my-book.docx"}

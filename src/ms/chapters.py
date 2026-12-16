@@ -2,6 +2,7 @@
 
 import re
 from pathlib import Path
+from typing import Any
 
 from ms.ui import BuildError, warn
 
@@ -24,7 +25,7 @@ WORDS_PER_PAGE = 250
 def load_chapters(chapters_dir: Path, start: int, pad_to: int | None):
     """Return a list of dicts, one per chapter number from `start` to the max,
     including placeholders for missing numbers."""
-    found = {}
+    found: dict[int, dict[str, Any]] = {}
     for p in sorted(chapters_dir.glob("*.md")):
         m = CHAPTER_RE.match(p.name)
         if not m:
@@ -43,9 +44,16 @@ def load_chapters(chapters_dir: Path, start: int, pad_to: int | None):
     last = max(max(found, default=0), pad_to or 0)
     chapters = []
     for n in range(start, last + 1):
-        chapters.append(found.get(n) or {
-            "num": n, "path": None, "text": "", "title": f"Chapter {n}", "missing": True,
-        })
+        chapters.append(
+            found.get(n)
+            or {
+                "num": n,
+                "path": None,
+                "text": "",
+                "title": f"Chapter {n}",
+                "missing": True,
+            }
+        )
     check_chapters(chapters)
     return chapters
 
@@ -57,11 +65,12 @@ def load(args, root: Path) -> list[dict]:
 
 def prose_lines(text: str) -> str:
     """Chapter text without heading lines."""
-    return "\n".join(l for l in text.splitlines() if not l.lstrip().startswith("#"))
+    return "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
 
 
 def check_chapters(chapters) -> None:
     """Print non-fatal warnings about the manuscript to stderr."""
+
     def chapter_warn(ch, msg):
         warn(f"chapter {ch['num']} ({ch['path'].name}): {msg}")
 
@@ -78,7 +87,9 @@ def check_chapters(chapters) -> None:
         straight = len(re.findall(r"[\"']", body))
         curly = len(re.findall(r"[“”‘’]", body))
         if straight and curly:
-            chapter_warn(ch, f"mixes straight and curly quotes ({straight} straight, {curly} curly)")
+            chapter_warn(
+                ch, f"mixes straight and curly quotes ({straight} straight, {curly} curly)"
+            )
         elif straight:
             straight_only.append(ch["num"])
         elif curly:
@@ -86,13 +97,19 @@ def check_chapters(chapters) -> None:
         lines = ch["text"].splitlines()
         for i in range(1, len(lines)):
             if HR_RE.match(lines[i]) and lines[i - 1].strip() and not HR_RE.match(lines[i - 1]):
-                chapter_warn(ch, f"line {i + 1} is a scene break directly under text; add a blank line above it "
-                         "or markdown will turn the previous line into a heading")
+                chapter_warn(
+                    ch,
+                    f"line {i + 1} is a scene break directly under text; add a blank line above it "
+                    "or markdown will turn the previous line into a heading",
+                )
         doubles = len(re.findall(r"\S {2,}\S", body))
         if doubles:
             chapter_warn(ch, f"{doubles} double space(s) between words")
     if straight_only and curly_only:
-        warn(f"chapters {straight_only} use straight quotes but chapters {curly_only} use curly quotes")
+        warn(
+            f"chapters {straight_only} use straight quotes "
+            f"but chapters {curly_only} use curly quotes"
+        )
 
 
 def count_words(chapters) -> int:
@@ -101,7 +118,7 @@ def count_words(chapters) -> int:
     for ch in chapters:
         if ch["missing"]:
             continue
-        body = "\n".join(l for l in ch["text"].splitlines() if not l.lstrip().startswith("#"))
+        body = prose_lines(ch["text"])
         body = re.sub(r"^\s*>+", "", body, flags=re.MULTILINE)
         total += len(WORD_RE.findall(body))
     return total

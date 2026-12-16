@@ -16,16 +16,16 @@ DEFAULTS = {
     "chapters": "chapters",
     "out": "build",
     "snapshots": "snapshots",
-    "outputs": ["md", "html", "stats"],   # what a bare `ms build` produces
-    "template": None,   # None = the bundled default; set a path to use your own
+    "outputs": ["md", "html", "stats"],  # what a bare `ms build` produces
+    "template": None,  # None = the bundled default; set a path to use your own
     "start": 1,
     "pad_to": None,
-    "name": "",   # base name of every output file; default: slug of the title
+    "name": "",  # base name of every output file; default: slug of the title
     # manuscript export
-    "byline": "",        # name on the title page byline; defaults to author (set for a pen name)
-    "surname": "",       # page header; defaults to last word of byline
-    "short_title": "",   # page header; defaults to title
-    "address": [],       # list of lines (or one string)
+    "byline": "",  # name on the title page byline; defaults to author (set for a pen name)
+    "surname": "",  # page header; defaults to last word of byline
+    "short_title": "",  # page header; defaults to title
+    "address": [],  # list of lines (or one string)
     "email": "",
     "phone": "",
 }
@@ -55,7 +55,7 @@ def resolve(raw: dict, root: Path) -> argparse.Namespace:
             with open(cfg_path, "rb") as f:
                 cfg = tomllib.load(f)
         except tomllib.TOMLDecodeError as e:
-            raise BuildError(f"{cfg_path.name}: {e}")
+            raise BuildError(f"{cfg_path.name}: {e}") from e
         unknown = set(cfg) - set(DEFAULTS)
         if unknown:
             raise BuildError(f"unknown key(s) in {cfg_path.name}: {', '.join(sorted(unknown))}")

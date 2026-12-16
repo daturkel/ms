@@ -32,7 +32,9 @@ def parse_blocks(text: str):
     for raw in text.splitlines():
         line = raw.rstrip()
         if HR_RE.match(line):
-            flush_p(); flush_q(); group += 1
+            flush_p()
+            flush_q()
+            group += 1
             blocks.append(("break", "", None))
             continue
         m = re.match(r"^\s*>\s?(.*)$", line)
@@ -45,18 +47,23 @@ def parse_blocks(text: str):
                 flush_q()
             continue
         if not line.strip():
-            flush_p(); flush_q(); group += 1
+            flush_p()
+            flush_q()
+            group += 1
             continue
         h = re.match(r"^(#{1,6})\s+(.+?)\s*#*\s*$", line)
         if h:
-            flush_p(); flush_q(); group += 1
+            flush_p()
+            flush_q()
+            group += 1
             blocks.append((f"h{len(h.group(1))}", h.group(2), None))
             continue
         if qbuf:  # lazy blockquote continuation
             qbuf.append(line.strip())
         else:
             buf.append(line.strip())
-    flush_p(); flush_q()
+    flush_p()
+    flush_q()
     return blocks
 
 
@@ -69,17 +76,21 @@ def add_inline(par, text: str, bold=False):
         if not part:
             continue
         if part.startswith("**") and part.endswith("**") and len(part) > 4:
-            run = par.add_run(part[2:-2]); run.bold = True
+            run = par.add_run(part[2:-2])
+            run.bold = True
         elif part.startswith("*") and part.endswith("*") and len(part) > 2:
-            run = par.add_run(part[1:-1]); run.italic = True
+            run = par.add_run(part[1:-1])
+            run.italic = True
             run.bold = bold or None
         else:
-            run = par.add_run(part); run.bold = bold or None
+            run = par.add_run(part)
+            run.bold = bold or None
 
 
 def _style_font(style, size=12, bold=None):
     from docx.oxml.ns import qn
     from docx.shared import Pt, RGBColor
+
     style.font.name = MS_FONT
     style.font.size = Pt(size)
     style.font.color.rgb = RGBColor(0, 0, 0)
@@ -96,6 +107,7 @@ def _style_font(style, size=12, bold=None):
 def _page_number_field(par):
     from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
+
     fld = OxmlElement("w:fldSimple")
     fld.set(qn("w:instr"), "PAGE")
     r = OxmlElement("w:r")
@@ -122,8 +134,10 @@ def cmd_docx(args, root):
     short_title = args.short_title or args.title
     address = [args.address] if isinstance(args.address, str) else list(args.address or [])
     if not (args.author and (address or args.email or args.phone)):
-        warn("no contact details in ms.toml (author, address, email, phone); "
-             "the title page will be sparse")
+        warn(
+            "no contact details in ms.toml (author, address, email, phone); "
+            "the title page will be sparse"
+        )
 
     doc = Document()
     sec = doc.sections[0]
@@ -146,7 +160,7 @@ def cmd_docx(args, root):
     cf.line_spacing_rule = WD_LINE_SPACING.SINGLE
     cf.first_line_indent = Inches(0)
     cf.page_break_before = True
-    cf.space_before = Inches(2.5)   # start about a third of the way down the page
+    cf.space_before = Inches(2.5)  # start about a third of the way down the page
     cf.space_after = Pt(24)
     cf.keep_with_next = True
 
@@ -186,7 +200,7 @@ def cmd_docx(args, root):
     # chapters
     for ch in chapters:
         blocks = parse_blocks(ch["text"])
-        if blocks and blocks[0][0] == "h1":   # the chapter title is emitted below
+        if blocks and blocks[0][0] == "h1":  # the chapter title is emitted below
             blocks = blocks[1:]
         add_inline(doc.add_paragraph(style="Heading 1"), ch["title"])
         prev = None  # (kind, group) of the previous block
@@ -211,5 +225,5 @@ def cmd_docx(args, root):
     doc.core_properties.author = args.author
     out = output_path(args, root, "docx")
     out.parent.mkdir(parents=True, exist_ok=True)
-    doc.save(out)
+    doc.save(str(out))
     report(chapters, out)

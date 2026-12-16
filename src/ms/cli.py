@@ -21,6 +21,7 @@ ever modified by `ms lint --fix`.
 Run `ms <command>` from the book's directory (or pass --root). Options live in
 ms.toml; command-line flags override it.
 """
+
 import argparse
 import sys
 from pathlib import Path
@@ -34,15 +35,23 @@ from ms.ui import BuildError, fail
 
 
 def main():
-    ap = argparse.ArgumentParser(prog="ms", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        prog="ms", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--root", default=".", help="project directory (default: current)")
-    ap.add_argument("--config", default="ms.toml", help="config file, relative to root (default: ms.toml)")
+    ap.add_argument(
+        "--config", default="ms.toml", help="config file, relative to root (default: ms.toml)"
+    )
     # every option below falls back to ms.toml, then to the built-in default
     ap.add_argument("--chapters", help="chapters subdirectory")
     ap.add_argument("--out", help="output directory (default: build)")
     ap.add_argument("--start", type=int, help="first chapter number to expect")
-    ap.add_argument("--pad-to", dest="pad_to", type=int,
-                    help="expect chapters up to this number even if the last ones don't exist yet")
+    ap.add_argument(
+        "--pad-to",
+        dest="pad_to",
+        type=int,
+        help="expect chapters up to this number even if the last ones don't exist yet",
+    )
     sub = ap.add_subparsers(dest="cmd", metavar="<command>")
 
     outputs_help = "outputs to make: md, html, stats, docx, or all"
@@ -53,12 +62,21 @@ def main():
 
     p = sub.add_parser("watch", help="rebuild on every change and serve the HTML with live reload")
     p.add_argument("targets", nargs="*", metavar="output", help=outputs_help + " (default: html)")
-    p.add_argument("--interval", type=float, default=0.5, help="seconds between checks (default 0.5)")
-    p.add_argument("--port", type=int, default=8000, help="preview server port (default 8000; next free one if busy)")
+    p.add_argument(
+        "--interval", type=float, default=0.5, help="seconds between checks (default 0.5)"
+    )
+    p.add_argument(
+        "--port",
+        type=int,
+        default=8000,
+        help="preview server port (default 8000; next free one if busy)",
+    )
     p.add_argument("--open", action="store_true", help="open the preview in your browser")
 
     p = sub.add_parser("lint", help="report straight quotes and other problems; exits 1 if any")
-    p.add_argument("--fix", action="store_true", help="curl quotes in the chapter files (snapshots first)")
+    p.add_argument(
+        "--fix", action="store_true", help="curl quotes in the chapter files (snapshots first)"
+    )
     p.set_defaults(fn=cmd_lint)
 
     p = sub.add_parser("snapshot", help="timestamped zip of the project source")
@@ -75,7 +93,7 @@ def main():
         ap.print_help()
         return
     root = Path(args.root).resolve()
-    raw = vars(args).copy()   # CLI values only (None where not given); config is merged in resolve()
+    raw = vars(args).copy()  # CLI values only (None where not given); config is merged in resolve()
     try:
         args = resolve(raw, root)
         if args.cmd == "watch":

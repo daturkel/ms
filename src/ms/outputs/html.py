@@ -34,8 +34,7 @@ def cmd_html(args, root):
         cid = f"ch{ch['num']}"
         cls = "chapter missing" if ch["missing"] else "chapter"
         if ch["missing"]:
-            body = (f"<h1>Chapter {ch['num']}</h1>"
-                    f'<p class="placeholder">Not written yet.</p>')
+            body = f'<h1>Chapter {ch["num"]}</h1><p class="placeholder">Not written yet.</p>'
         else:
             md.reset()
             body = md.convert(ch["text"])
@@ -59,5 +58,5 @@ def cmd_html(args, root):
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(out.name + ".tmp")
     tmp.write_text(page, encoding="utf-8")
-    tmp.replace(out)   # atomic, so the live-reload server never serves a half-written page
+    tmp.replace(out)  # atomic, so the live-reload server never serves a half-written page
     report(chapters, out)
