@@ -1,22 +1,24 @@
 """Assemble a document from numbered markdown chapters.
 
-Commands:
-  book build       md + html + stats (what you usually want)
-  book init        scaffold book.toml and chapters/ in the current directory
-  book md          compile chapters into build/master.md
-  book html        compile chapters into build/book.html (one page per chapter)
-  book stats       write build/stats.md: per-chapter and total word and page counts
-  book docx        compile a standard manuscript-format Word file (build/manuscript.docx)
-  book lint        report straight quotes; `lint --fix` curls them (snapshots first)
-  book watch       rebuild build/book.html on every change and serve it with live reload
-  book snapshot    zip the current project state into snapshots/
+Usage: ms <command> [options]
+
+  ms build [OUTPUT...]   write outputs: md, html, stats, docx (or `all`).
+                         With none given, builds the `outputs` list from book.toml
+                         (default: md html stats).
+  ms watch [OUTPUT...]   build, then rebuild on every change and serve the HTML
+                         with live reload (default output: html).
+  ms lint [--fix]        report straight quotes and other problems; exits 1 if any.
+                         --fix curls quotes in the chapter files (snapshots first).
+  ms snapshot            zip the current project state into snapshots/
+  ms clean               delete the output directory
+  ms init                scaffold book.toml and chapters/ in the current directory
 
 Chapter files are named like 1-foo.md, 2-bar.md, 4-baz.md. Numbers may be
 missing; gaps become placeholder chapters in the output. Source files are only
-ever modified by `lint --fix`.
+ever modified by `ms lint --fix`.
 
-Run `book <command>` from the book's directory (or pass --root). Options live
-in book.toml; command-line flags override it.
+Run `ms <command>` from the book's directory (or pass --root). Options live in
+book.toml; command-line flags override it.
 """
 import argparse
 import html
@@ -195,7 +197,7 @@ def build_master(chapters, header=""):
 
 def cmd_md(args, root):
     chapters = load_chapters(root / args.chapters, args.start, args.pad_to)
-    out = root / args.build / args.master_name
+    out = root / args.out / args.master_name
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(build_master(chapters, title_block(args, chapters)), encoding="utf-8")
     report(chapters, out)
@@ -225,7 +227,7 @@ def build_stats(args, chapters) -> str:
 
 def cmd_stats(args, root):
     chapters = load_chapters(root / args.chapters, args.start, args.pad_to)
-    out = root / args.build / args.stats_name
+    out = root / args.out / args.stats_name
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(build_stats(args, chapters), encoding="utf-8")
     report(chapters, out)
@@ -284,7 +286,7 @@ def cmd_html(args, root):
     }
     page = re.sub(r"\{\{(\w+)\}\}", lambda m: subs.get(m.group(1), m.group(0)), template)
 
-    out = root / args.build / args.html_name
+    out = root / args.out / args.html_name
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(out.name + ".tmp")
     tmp.write_text(page, encoding="utf-8")
@@ -433,7 +435,7 @@ def cmd_docx(args, root):
         from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING, WD_TAB_ALIGNMENT
         from docx.shared import Inches, Pt
     except ImportError:
-        raise BuildError("the 'python-docx' package is required (reinstall bookbuild)")
+        raise BuildError("the 'python-docx' package is required (reinstall ms)")
 
     chapters = load_chapters(root / args.chapters, args.start, args.pad_to)
     skipped = [c["num"] for c in chapters if c["missing"]]
@@ -533,7 +535,7 @@ def cmd_docx(args, root):
 
     doc.core_properties.title = args.title
     doc.core_properties.author = args.author
-    out = root / args.build / args.docx_name
+    out = root / args.out / args.docx_name
     out.parent.mkdir(parents=True, exist_ok=True)
     doc.save(out)
     report(chapters, out)
@@ -553,7 +555,9 @@ def fix_quotes(text: str) -> str:
 
 def cmd_lint(args, root):
     """Report straight quotes; with --fix, convert them to curly (after a snapshot)."""
+    reset_warnings()
     chapters = [c for c in load_chapters(root / args.chapters, args.start, args.pad_to) if not c["missing"]]
+    problems = bool(_seen_warnings)   # check_chapters already warned about anything it found
     changes = []
     for ch in chapters:
         raw = ch["path"].read_text(encoding="utf-8")
@@ -563,17 +567,18 @@ def cmd_lint(args, root):
             changes.append((ch, fixed, n))
     if not changes:
         ok("no straight quotes found")
-        return
+        return 1 if problems else 0
     for ch, _, n in changes:
         console.print(Text.assemble("  chapter ", (str(ch["num"]), "bold"), f" ({ch['path'].name}): ",
                                     (str(n), "yellow"), " straight quote(s) to curl"))
     if not args.fix:
-        note("run `book lint --fix` to apply; a snapshot is taken first")
-        return
+        note("run `ms lint --fix` to apply; a snapshot is taken first")
+        return 1
     cmd_snapshot(args, root)   # chapters are the only copy of your writing; back up first
     for ch, fixed, _ in changes:
         ch["path"].write_text(fixed, encoding="utf-8")
     ok(f"rewrote {len(changes)} chapter file(s)")
+    return 0
 
 
 # ---------------------------------------------------------------- watch + live reload
@@ -661,11 +666,13 @@ def start_server(directory: Path, html_name: str, port: int):
 def cmd_watch(args, root, raw):
     """Rebuild the HTML whenever chapters, the template or the config change, and
     serve it with live reload."""
+    names = pick_outputs(args.targets, ["html"])
+
     def signature(a):
         paths = list((root / a.chapters).glob("*.md")) + [template_file(a, root), root / a.config]
         return tuple((str(p), p.stat().st_mtime_ns) for p in sorted(paths) if p.exists())
 
-    server, port = start_server(root / args.build, args.html_name, args.port)
+    server, port = start_server(root / args.out, args.html_name, args.port)
     url = f"http://127.0.0.1:{port}/"
     console.print(Text.assemble(("watching ", "bold"), "chapters, template and config  ",
                                 ("→ ", "dim"), (url, "underline cyan")))
@@ -684,7 +691,7 @@ def cmd_watch(args, root, raw):
                     reset_warnings()
                     console.print(Text.assemble((f"[{datetime.now():%H:%M:%S}] ", "dim"),
                                                 "change detected, rebuilding"))
-                    cmd_html(a, root)
+                    build_outputs(a, root, names)
                 last_err = None
             except BuildError as e:      # a bad edit shouldn't kill the watcher
                 if str(e) != last_err:   # report each distinct error once
@@ -697,30 +704,47 @@ def cmd_watch(args, root, raw):
         server.shutdown()
 
 
+OUTPUTS = {"md": cmd_md, "html": cmd_html, "stats": cmd_stats, "docx": cmd_docx}
+
+
+def pick_outputs(requested, configured) -> list[str]:
+    """Validate output names; `all` means every output. Order follows OUTPUTS."""
+    names = list(requested or configured)
+    if "all" in names:
+        return list(OUTPUTS)
+    unknown = [n for n in names if n not in OUTPUTS]
+    if unknown:
+        raise BuildError(f"unknown output(s) {unknown}; choose from {[*OUTPUTS, 'all']}")
+    return [n for n in OUTPUTS if n in names]
+
+
+def build_outputs(args, root, names) -> None:
+    for name in names:
+        OUTPUTS[name](args, root)
+
+
 def cmd_build(args, root):
-    """md + html + stats."""
-    cmd_md(args, root)
-    cmd_html(args, root)
-    cmd_stats(args, root)
+    build_outputs(args, root, pick_outputs(args.targets, args.outputs))
 
 
 def cmd_clean(args, root):
-    out = root / args.build
+    out = root / args.out
     if out.is_dir():
         shutil.rmtree(out)
-        ok(f"removed {args.build}/")
+        ok(f"removed {args.out}/")
     else:
-        note(f"nothing to clean ({args.build}/ does not exist)")
+        note(f"nothing to clean ({args.out}/ does not exist)")
 
 
-INIT_TOML = """# Book settings. Command-line flags override these. See `book --help`.
+INIT_TOML = """# Book settings. Command-line flags override these. See `ms --help`.
 
 title  = "{title}"
 author = ""
 
 # chapters  = "chapters"     # directory containing 1-foo.md, 2-bar.md, ...
 # template  = "template.html"  # your own HTML template; default is bundled
-# build     = "build"        # output directory
+# out       = "build"        # output directory
+# outputs   = ["md", "html", "stats"]   # what a bare `ms build` makes (also: docx)
 # snapshots = "snapshots"    # snapshot zips go here
 # start     = 1              # first chapter number to expect
 # pad_to    = 12             # expect chapters up to this number even if unwritten
@@ -748,7 +772,7 @@ def cmd_init(args, root):
     if not first.exists():
         first.write_text("# First chapter\n\n", encoding="utf-8")
     ok(f"created {toml_path.name} and {args.chapters}/1-first-chapter.md")
-    note("next: write something, then run `book build` (or `book watch`)")
+    note("next: write something, then run `ms build` (or `ms watch`)")
 
 
 def cmd_snapshot(args, root):
@@ -756,7 +780,7 @@ def cmd_snapshot(args, root):
     snap_dir = root / args.snapshots
     snap_dir.mkdir(parents=True, exist_ok=True)
     out = snap_dir / f"snapshot-{stamp}.zip"
-    skip_dirs = {args.build, args.snapshots, ".git", "__pycache__"}
+    skip_dirs = {args.out, args.snapshots, ".git", "__pycache__"}
     count = 0
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for p in sorted(root.rglob("*")):
@@ -785,8 +809,9 @@ DEFAULTS = {
     "title": "Untitled",
     "author": "",
     "chapters": "chapters",
-    "build": "build",
+    "out": "build",
     "snapshots": "snapshots",
+    "outputs": ["md", "html", "stats"],   # what a bare `ms build` produces
     "template": None,   # None = the bundled default; set a path to use your own
     "start": 1,
     "pad_to": None,
@@ -825,62 +850,41 @@ def resolve(raw: dict, root: Path) -> argparse.Namespace:
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(prog="ms", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--root", default=".", help="project directory (default: current)")
     ap.add_argument("--config", default="book.toml", help="config file, relative to root (default: book.toml)")
     # every option below falls back to book.toml, then to the built-in default
     ap.add_argument("--chapters", help="chapters subdirectory")
-    ap.add_argument("--build", help="output subdirectory")
+    ap.add_argument("--out", help="output directory (default: build)")
     ap.add_argument("--start", type=int, help="first chapter number to expect")
     ap.add_argument("--pad-to", dest="pad_to", type=int,
                     help="expect chapters up to this number even if the last ones don't exist yet")
     sub = ap.add_subparsers(dest="cmd", metavar="<command>")
 
-    p = sub.add_parser("build", help="build md + html + stats")
+    outputs_help = "outputs to make: md, html, stats, docx, or all"
+
+    p = sub.add_parser("build", help="write outputs (default: md html stats)")
+    p.add_argument("targets", nargs="*", metavar="output", help=outputs_help)
     p.set_defaults(fn=cmd_build)
 
-    p = sub.add_parser("init", help="scaffold book.toml and chapters/ here")
-    p.set_defaults(fn=cmd_init)
-
-    p = sub.add_parser("clean", help="delete the build directory")
-    p.set_defaults(fn=cmd_clean)
-
-    p = sub.add_parser("md", help="compile a single master markdown file")
-    p.add_argument("--master-name", dest="master_name")
-    p.set_defaults(fn=cmd_md)
-
-    p = sub.add_parser("html", help="compile a paginated HTML file")
-    p.add_argument("--template")
-    p.add_argument("--title")
-    p.add_argument("--author")
-    p.add_argument("--html-name", dest="html_name")
-    p.set_defaults(fn=cmd_html)
-
-    p = sub.add_parser("stats", help="write per-chapter and total word/page counts")
-    p.add_argument("--stats-name", dest="stats_name")
-    p.set_defaults(fn=cmd_stats)
-
-    p = sub.add_parser("docx", help="compile a manuscript-format Word file")
-    p.add_argument("--docx-name", dest="docx_name")
-    p.set_defaults(fn=cmd_docx)
-
-    p = sub.add_parser("lint", help="report straight quotes; --fix converts them to curly")
-    p.add_argument("--fix", action="store_true", help="rewrite chapter files (snapshots first)")
-    p.set_defaults(fn=cmd_lint)
-
-    p = sub.add_parser("watch", help="rebuild the HTML when chapters, template or config change")
+    p = sub.add_parser("watch", help="rebuild on every change and serve the HTML with live reload")
+    p.add_argument("targets", nargs="*", metavar="output", help=outputs_help + " (default: html)")
     p.add_argument("--interval", type=float, default=0.5, help="seconds between checks (default 0.5)")
     p.add_argument("--port", type=int, default=8000, help="preview server port (default 8000; next free one if busy)")
     p.add_argument("--open", action="store_true", help="open the preview in your browser")
-    p.add_argument("--template")
-    p.add_argument("--title")
-    p.add_argument("--author")
-    p.add_argument("--html-name", dest="html_name")
-    p.set_defaults(fn=cmd_html)
+
+    p = sub.add_parser("lint", help="report straight quotes and other problems; exits 1 if any")
+    p.add_argument("--fix", action="store_true", help="curl quotes in the chapter files (snapshots first)")
+    p.set_defaults(fn=cmd_lint)
 
     p = sub.add_parser("snapshot", help="timestamped zip of the project source")
-    p.add_argument("--snapshots")
     p.set_defaults(fn=cmd_snapshot)
+
+    p = sub.add_parser("clean", help="delete the output directory")
+    p.set_defaults(fn=cmd_clean)
+
+    p = sub.add_parser("init", help="scaffold book.toml and chapters/ here")
+    p.set_defaults(fn=cmd_init)
 
     args = ap.parse_args()
     if not args.cmd:
@@ -893,7 +897,9 @@ def main():
         if args.cmd == "watch":
             cmd_watch(args, root, raw)
         else:
-            args.fn(args, root)
+            status = args.fn(args, root)
+            if status:
+                sys.exit(status)
     except BuildError as e:
         fail(str(e))
         sys.exit(1)

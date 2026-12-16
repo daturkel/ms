@@ -1,4 +1,4 @@
-# bookbuild
+# ms
 
 Compile a folder of numbered markdown chapters into:
 
@@ -10,21 +10,26 @@ Compile a folder of numbered markdown chapters into:
 ## Install
 
 ```sh
-uv tool install --editable ~/code/bookbuild   # puts `book` on your PATH
+uv tool install --editable ~/code/ms    # puts `ms` on your PATH
 ```
 
 ## Use
 
 ```sh
 mkdir my-novel && cd my-novel
-book init            # writes book.toml and chapters/1-first-chapter.md
-book build           # md + html + stats
-book watch           # rebuild on change and serve with live reload
-book docx            # manuscript-format Word file (separate from build)
-book lint            # report straight quotes; `book lint --fix` curls them (snapshots first)
-book snapshot        # timestamped zip of the project source
-book clean           # delete build/
-book --help
+ms init                 # writes book.toml and chapters/1-first-chapter.md
+
+ms build                # the default outputs: md html stats
+ms build docx           # just the manuscript
+ms build html docx      # any combination
+ms build all            # every output
+
+ms watch                # build the HTML, serve it, rebuild + reload on every change
+ms lint                 # report problems; exits 1 if any (good for scripts)
+ms lint --fix           # curl straight quotes in the chapters (snapshots first)
+ms snapshot             # timestamped zip of the project source
+ms clean                # delete the output directory
+ms --help
 ```
 
 Chapters are named `1-foo.md`, `2-bar.md`, ... Numbers may have gaps; gaps become
@@ -32,9 +37,13 @@ placeholders (skipped in the docx). Each chapter starts with a `# Title`, which 
 contain inline markdown. Scene breaks are `---`, `***` or `* * *` on their own line,
 with a blank line above.
 
-Settings live in `book.toml` (title, author, contact details for the manuscript, ...).
+## Config
+
+Settings live in `book.toml`: title, author, `out` (output directory), `outputs` (what a
+bare `ms build` makes), and contact details for the manuscript title page. Command-line
+flags such as `--out`, `--chapters`, `--start` and `--pad-to` override it.
 `template = "template.html"` swaps in your own HTML template; the bundled one is
-`src/bookbuild/templates/default.html`. Typora themes that match the HTML are in `typora/`.
+`src/ms/templates/default.html`. Typora themes matching the HTML are in `typora/`.
 
 ## Develop
 
