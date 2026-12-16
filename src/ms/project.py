@@ -1,0 +1,73 @@
+"""Project housekeeping: init, snapshot, clean."""
+
+import shutil
+import zipfile
+from datetime import datetime
+
+from ms.ui import BuildError, note, ok
+
+
+def cmd_clean(args, root):
+    out = root / args.out
+    if out.is_dir():
+        shutil.rmtree(out)
+        ok(f"removed {args.out}/")
+    else:
+        note(f"nothing to clean ({args.out}/ does not exist)")
+
+
+INIT_TOML = """# Book settings. Command-line flags override these. See `ms --help`.
+
+title  = "{title}"
+author = ""
+
+# chapters  = "chapters"     # directory containing 1-foo.md, 2-bar.md, ...
+# template  = "template.html"  # your own HTML template; default is bundled
+# out       = "build"        # output directory
+# name      = ""             # base name of the output files; default: slug of the title
+# outputs   = ["md", "html", "stats"]   # what a bare `ms build` makes (also: docx)
+# snapshots = "snapshots"    # snapshot zips go here
+# start     = 1              # first chapter number to expect
+# pad_to    = 12             # expect chapters up to this number even if unwritten
+
+# Manuscript (.docx) title page and running header:
+# address     = ["123 Main St", "City, ST 12345"]
+# email       = "you@example.com"
+# phone       = "555-555-5555"
+# byline      = "Pen Name"     # defaults to author
+# surname     = ""             # page header; defaults to last word of byline/author
+# short_title = ""             # page header; defaults to title
+"""
+
+
+def cmd_init(args, root):
+    """Scaffold ms.toml and chapters/ in the project directory."""
+    toml_path = root / args.config
+    if toml_path.exists():
+        raise BuildError(f"{toml_path.name} already exists in {root}")
+    title = root.name.replace("-", " ").replace("_", " ").title().replace('"', '\\"')
+    toml_path.write_text(INIT_TOML.format(title=title), encoding="utf-8")
+    chapters = root / args.chapters
+    chapters.mkdir(exist_ok=True)
+    first = chapters / "1-first-chapter.md"
+    if not first.exists():
+        first.write_text("# First chapter\n\n", encoding="utf-8")
+    ok(f"created {toml_path.name} and {args.chapters}/1-first-chapter.md")
+    note("next: write something, then run `ms build` (or `ms watch`)")
+
+
+def cmd_snapshot(args, root):
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    snap_dir = root / args.snapshots
+    snap_dir.mkdir(parents=True, exist_ok=True)
+    out = snap_dir / f"snapshot-{stamp}.zip"
+    skip_dirs = {args.out, args.snapshots, ".git", "__pycache__"}
+    count = 0
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        for p in sorted(root.rglob("*")):
+            rel = p.relative_to(root)
+            if p.is_dir() or rel.parts[0] in skip_dirs:
+                continue
+            z.write(p, rel.as_posix())
+            count += 1
+    ok(f"snapshot {out.relative_to(root)} ({count} files)")

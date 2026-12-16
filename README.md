@@ -47,6 +47,23 @@ flags such as `--out`, `--chapters`, `--start` and `--pad-to` override it.
 `template = "template.html"` swaps in your own HTML template; the bundled one is
 `src/ms/templates/default.html`. Typora themes matching the HTML are in `typora/`.
 
+## Layout
+
+```
+src/ms/
+  cli.py          argument parsing and dispatch (the only entry point)
+  config.py       ms.toml + flags -> settings; output file naming
+  chapters.py     find, load, check and count chapter files
+  quotes.py       straight -> curly quote logic (used by docx and lint)
+  ui.py           terminal output (rich) and BuildError
+  outputs/        one module per output: md, html, stats, docx; `ms build` lives in __init__
+  lint.py         ms lint
+  project.py      ms init, snapshot, clean
+  serve.py        ms watch: rebuild on change + live-reload preview server
+  templates/      the bundled HTML template
+tests/            pytest; helpers in conftest.py
+```
+
 ## Develop
 
 ```sh

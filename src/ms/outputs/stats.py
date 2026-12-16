@@ -1,0 +1,37 @@
+"""Per-chapter and total word/page counts."""
+
+from datetime import datetime
+
+from ms.chapters import WORDS_PER_PAGE, count_words, load
+from ms.config import output_path
+from ms.outputs.common import report
+
+
+def build_stats(args, chapters) -> str:
+    """Markdown table of per-chapter and total word and page counts."""
+    def pages(words):
+        return f"{words / WORDS_PER_PAGE:.1f}"
+
+    rows = ["| Ch | Title | Words | Pages |", "|---:|:------|------:|------:|"]
+    total = 0
+    for ch in chapters:
+        if ch["missing"]:
+            rows.append(f"| {ch['num']} | *not written* | – | – |")
+            continue
+        words = count_words([ch])
+        total += words
+        title = ch["title"].replace("|", "\\|")
+        rows.append(f"| {ch['num']} | {title} | {words:,} | {pages(words)} |")
+    rows.append(f"| | **Total** | **{total:,}** | **{pages(total)}** |")
+    stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+    header = (f"# {args.title}: stats\n\n"
+              f"Compiled {stamp} · pages estimated at {WORDS_PER_PAGE} words per page\n")
+    return header + "\n" + "\n".join(rows) + "\n"
+
+
+def cmd_stats(args, root):
+    chapters = load(args, root)
+    out = output_path(args, root, "md", "-stats")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(build_stats(args, chapters), encoding="utf-8")
+    report(chapters, out)

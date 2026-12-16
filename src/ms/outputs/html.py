@@ -1,0 +1,66 @@
+"""The paginated HTML book."""
+
+import html
+import re
+from datetime import datetime
+
+from ms.chapters import count_words, load, page_estimate
+from ms.config import output_path, template_file
+from ms.outputs.common import report
+from ms.ui import BuildError
+
+
+def inline_html(md, text: str) -> str:
+    """Render a one-line markdown string (e.g. a chapter title) as inline HTML.
+    Falls back to escaped text if markdown would make a block of it (e.g. "1. Foo")."""
+    md.reset()
+    out = md.convert(text).strip()
+    m = re.fullmatch(r"<p>(.*)</p>", out, flags=re.S)
+    return m.group(1) if m else html.escape(text)
+
+
+def cmd_html(args, root):
+    try:
+        import markdown
+    except ImportError:
+        raise BuildError("the 'markdown' package is required (pip install markdown)")
+
+    chapters = load(args, root)
+    template_path = template_file(args, root)
+    if not template_path.exists():
+        raise BuildError(f"template not found: {template_path}")
+    template = template_path.read_text(encoding="utf-8")
+
+    md = markdown.Markdown(extensions=["extra", "sane_lists", "smarty", "toc", "footnotes"])
+    toc_items, sections = [], []
+    for i, ch in enumerate(chapters):
+        cid = f"ch{ch['num']}"
+        cls = "chapter missing" if ch["missing"] else "chapter"
+        if ch["missing"]:
+            body = (f"<h1>Chapter {ch['num']}</h1>"
+                    f'<p class="placeholder">Not written yet.</p>')
+        else:
+            md.reset()
+            body = md.convert(ch["text"])
+        sections.append(f'<section id="{cid}" class="{cls}" data-index="{i}">\n{body}\n</section>')
+        label = inline_html(md, ch["title"])
+        item_cls = ' class="missing"' if ch["missing"] else ""
+        toc_items.append(f'<li{item_cls}><a href="#{cid}">{label}</a></li>')
+
+    subs = {
+        "title": html.escape(args.title),
+        "author": html.escape(args.author),
+        "toc": "<ol>\n" + "\n".join(toc_items) + "\n</ol>",
+        "chapters": "\n".join(sections),
+        "words": f"{count_words(chapters):,}",
+        "pages": str(page_estimate(count_words(chapters))),
+        "built": datetime.now().strftime("%Y-%m-%d %H:%M"),
+    }
+    page = re.sub(r"\{\{(\w+)\}\}", lambda m: subs.get(m.group(1), m.group(0)), template)
+
+    out = output_path(args, root, "html")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    tmp = out.with_name(out.name + ".tmp")
+    tmp.write_text(page, encoding="utf-8")
+    tmp.replace(out)   # atomic, so the live-reload server never serves a half-written page
+    report(chapters, out)

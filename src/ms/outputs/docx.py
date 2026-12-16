@@ -1,0 +1,218 @@
+"""Standard-format manuscript (.docx)."""
+
+import re
+
+from ms.chapters import HR_RE, count_words, load
+from ms.config import output_path
+from ms.outputs.common import report
+from ms.quotes import smarten
+from ms.ui import BuildError, warn
+
+MS_FONT = "Times New Roman"
+
+
+def parse_blocks(text: str):
+    """Split chapter markdown into (kind, text, group) blocks.
+
+    kinds: 'h1'..'h6' headings, 'para', 'quote', 'break' (scene break).
+    Soft-wrapped lines are joined. `group` separates distinct blockquotes."""
+    blocks, buf, qbuf = [], [], []
+    group = 0
+
+    def flush_p():
+        if buf:
+            blocks.append(("para", " ".join(buf), None))
+            buf.clear()
+
+    def flush_q():
+        if qbuf:
+            blocks.append(("quote", " ".join(qbuf), group))
+            qbuf.clear()
+
+    for raw in text.splitlines():
+        line = raw.rstrip()
+        if HR_RE.match(line):
+            flush_p(); flush_q(); group += 1
+            blocks.append(("break", "", None))
+            continue
+        m = re.match(r"^\s*>\s?(.*)$", line)
+        if m:
+            flush_p()
+            inner = m.group(1).strip()
+            if inner:
+                qbuf.append(inner)
+            else:
+                flush_q()
+            continue
+        if not line.strip():
+            flush_p(); flush_q(); group += 1
+            continue
+        h = re.match(r"^(#{1,6})\s+(.+?)\s*#*\s*$", line)
+        if h:
+            flush_p(); flush_q(); group += 1
+            blocks.append((f"h{len(h.group(1))}", h.group(2), None))
+            continue
+        if qbuf:  # lazy blockquote continuation
+            qbuf.append(line.strip())
+        else:
+            buf.append(line.strip())
+    flush_p(); flush_q()
+    return blocks
+
+
+INLINE_RE = re.compile(r"(\*\*[^*]+\*\*|\*[^*]+\*)")
+
+
+def add_inline(par, text: str, bold=False):
+    """Add text to a paragraph, honouring *italic* and **bold**."""
+    for part in INLINE_RE.split(smarten(text)):
+        if not part:
+            continue
+        if part.startswith("**") and part.endswith("**") and len(part) > 4:
+            run = par.add_run(part[2:-2]); run.bold = True
+        elif part.startswith("*") and part.endswith("*") and len(part) > 2:
+            run = par.add_run(part[1:-1]); run.italic = True
+            run.bold = bold or None
+        else:
+            run = par.add_run(part); run.bold = bold or None
+
+
+def _style_font(style, size=12, bold=None):
+    from docx.oxml.ns import qn
+    from docx.shared import Pt, RGBColor
+    style.font.name = MS_FONT
+    style.font.size = Pt(size)
+    style.font.color.rgb = RGBColor(0, 0, 0)
+    if bold is not None:
+        style.font.bold = bold
+    style.font.italic = False
+    rfonts = style.element.get_or_add_rPr().find(qn("w:rFonts"))
+    for a in ("w:asciiTheme", "w:hAnsiTheme", "w:eastAsiaTheme", "w:cstheme"):
+        rfonts.attrib.pop(qn(a), None)
+    for a in ("w:ascii", "w:hAnsi", "w:eastAsia", "w:cs"):
+        rfonts.set(qn(a), MS_FONT)
+
+
+def _page_number_field(par):
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    fld = OxmlElement("w:fldSimple")
+    fld.set(qn("w:instr"), "PAGE")
+    r = OxmlElement("w:r")
+    t = OxmlElement("w:t")
+    t.text = "1"
+    r.append(t)
+    fld.append(r)
+    par._p.append(fld)
+
+
+def cmd_docx(args, root):
+    try:
+        from docx import Document
+        from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING, WD_TAB_ALIGNMENT
+        from docx.shared import Inches, Pt
+    except ImportError:
+        raise BuildError("the 'python-docx' package is required (reinstall ms)")
+
+    chapters = load(args, root)
+    skipped = [c["num"] for c in chapters if c["missing"]]
+    if skipped:
+        warn(f"chapters {skipped} are not written; skipped in the manuscript")
+    chapters = [c for c in chapters if not c["missing"]]
+
+    byline = args.byline or args.author
+    surname = args.surname or (byline.split()[-1] if byline else "")
+    short_title = args.short_title or args.title
+    address = [args.address] if isinstance(args.address, str) else list(args.address or [])
+    if not (args.author and (address or args.email or args.phone)):
+        warn("no contact details in ms.toml (author, address, email, phone); "
+             "the title page will be sparse")
+
+    doc = Document()
+    sec = doc.sections[0]
+    for side in ("left_margin", "right_margin", "top_margin", "bottom_margin"):
+        setattr(sec, side, Inches(1))
+    sec.different_first_page_header_footer = True  # no running header on the title page
+
+    normal = doc.styles["Normal"]
+    _style_font(normal)
+    pf = normal.paragraph_format
+    pf.line_spacing_rule = WD_LINE_SPACING.DOUBLE
+    pf.space_before = pf.space_after = Pt(0)
+    pf.first_line_indent = Inches(0.5)
+    pf.widow_control = True
+
+    chap = doc.styles["Heading 1"]
+    _style_font(chap, bold=True)
+    cf = chap.paragraph_format
+    cf.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    cf.line_spacing_rule = WD_LINE_SPACING.SINGLE
+    cf.first_line_indent = Inches(0)
+    cf.page_break_before = True
+    cf.space_before = Inches(2.5)   # start about a third of the way down the page
+    cf.space_after = Pt(24)
+    cf.keep_with_next = True
+
+    _style_font(doc.styles["Header"])
+
+    # running header: Surname / Title / page
+    hp = sec.header.paragraphs[0]
+    hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    hp.paragraph_format.first_line_indent = Inches(0)
+    hp.paragraph_format.line_spacing_rule = WD_LINE_SPACING.SINGLE
+    hp.add_run(f"{surname} / {short_title} / " if surname else f"{short_title} / ")
+    _page_number_field(hp)
+
+    def single(par, align=None):
+        par.paragraph_format.line_spacing_rule = WD_LINE_SPACING.SINGLE
+        par.paragraph_format.first_line_indent = Inches(0)
+        if align is not None:
+            par.alignment = align
+        return par
+
+    # title page: contact block top-left, approx. word count top-right, title centered
+    words = count_words(chapters)
+    approx = round(words, -2) if words >= 100 else words
+    contact = [args.author] + address + [x for x in (args.email, args.phone) if x]
+    contact = [c for c in contact if c] or [""]
+    first = single(doc.add_paragraph())
+    first.paragraph_format.tab_stops.add_tab_stop(Inches(6.5), WD_TAB_ALIGNMENT.RIGHT)
+    first.add_run(f"{contact[0]}\tapprox. {approx:,} words")
+    for line in contact[1:]:
+        single(doc.add_paragraph(line))
+    tp = single(doc.add_paragraph(), WD_ALIGN_PARAGRAPH.CENTER)
+    tp.paragraph_format.space_before = Inches(2.5)
+    tp.add_run(args.title.upper())
+    if byline:
+        single(doc.add_paragraph(f"by {byline}"), WD_ALIGN_PARAGRAPH.CENTER)
+
+    # chapters
+    for ch in chapters:
+        blocks = parse_blocks(ch["text"])
+        if blocks and blocks[0][0] == "h1":   # the chapter title is emitted below
+            blocks = blocks[1:]
+        add_inline(doc.add_paragraph(style="Heading 1"), ch["title"])
+        prev = None  # (kind, group) of the previous block
+        for kind, text, group in blocks:
+            if kind == "break":
+                single(doc.add_paragraph("#"), WD_ALIGN_PARAGRAPH.CENTER)
+            elif kind.startswith("h"):
+                p = single(doc.add_paragraph(), WD_ALIGN_PARAGRAPH.CENTER)
+                add_inline(p, text, bold=True)
+            else:
+                p = doc.add_paragraph()
+                if kind == "quote":
+                    p.paragraph_format.left_indent = Inches(0.5)
+                # book convention: only a paragraph right after another of the same
+                # kind is indented; chapter openings, quotes and breaks are flush left
+                if prev != (kind, group):
+                    p.paragraph_format.first_line_indent = Inches(0)
+                add_inline(p, text)
+            prev = (kind, group)
+
+    doc.core_properties.title = args.title
+    doc.core_properties.author = args.author
+    out = output_path(args, root, "docx")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    doc.save(out)
+    report(chapters, out)
