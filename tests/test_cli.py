@@ -110,12 +110,6 @@ def test_no_command_prints_help(tmp_path, capsys):
     assert "ms build" in capsys.readouterr().out
 
 
-def test_legacy_book_toml_gets_a_rename_hint(tmp_path, capsys):
-    write_book(tmp_path)
-    (tmp_path / "ms.toml").rename(tmp_path / "book.toml")
-    run(tmp_path, "build", "md")
-    assert "rename it to ms.toml" in capsys.readouterr().err
-
 
 def test_output_names_share_one_stem(tmp_path):
     write_book(tmp_path)

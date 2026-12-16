@@ -1,4 +1,4 @@
-"""The single-file markdown master."""
+"""The whole book as one markdown file."""
 
 from datetime import datetime
 
@@ -25,7 +25,7 @@ def title_block(args, chapters) -> str:
     return "\n\n".join(lines)
 
 
-def build_master(chapters, header=""):
+def build_markdown(chapters, header=""):
     parts = [header] if header else []
     for ch in chapters:
         if ch["missing"]:
@@ -39,5 +39,5 @@ def cmd_md(args, root):
     chapters = load(args, root)
     out = output_path(args, root, "md")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(build_master(chapters, title_block(args, chapters)), encoding="utf-8")
+    out.write_text(build_markdown(chapters, title_block(args, chapters)), encoding="utf-8")
     report(chapters, out)

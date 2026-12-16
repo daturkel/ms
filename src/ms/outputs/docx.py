@@ -6,7 +6,7 @@ from ms.chapters import HR_RE, count_words, load
 from ms.config import output_path
 from ms.outputs.common import report
 from ms.quotes import smarten
-from ms.ui import BuildError, warn
+from ms.ui import warn
 
 MS_FONT = "Times New Roman"
 
@@ -107,12 +107,9 @@ def _page_number_field(par):
 
 
 def cmd_docx(args, root):
-    try:
-        from docx import Document
-        from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING, WD_TAB_ALIGNMENT
-        from docx.shared import Inches, Pt
-    except ImportError:
-        raise BuildError("the 'python-docx' package is required (reinstall ms)")
+    from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING, WD_TAB_ALIGNMENT
+    from docx.shared import Inches, Pt
 
     chapters = load(args, root)
     skipped = [c["num"] for c in chapters if c["missing"]]

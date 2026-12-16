@@ -20,10 +20,7 @@ def inline_html(md, text: str) -> str:
 
 
 def cmd_html(args, root):
-    try:
-        import markdown
-    except ImportError:
-        raise BuildError("the 'markdown' package is required (pip install markdown)")
+    import markdown
 
     chapters = load(args, root)
     template_path = template_file(args, root)

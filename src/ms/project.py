@@ -16,7 +16,7 @@ def cmd_clean(args, root):
         note(f"nothing to clean ({args.out}/ does not exist)")
 
 
-INIT_TOML = """# Book settings. Command-line flags override these. See `ms --help`.
+INIT_TOML = """# ms settings. Command-line flags override these. See `ms --help`.
 
 title  = "{title}"
 author = ""

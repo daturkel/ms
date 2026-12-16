@@ -5,7 +5,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from ms.ui import BuildError, warn
+from ms.ui import BuildError
 
 BUNDLED_TEMPLATE = Path(__file__).parent / "templates" / "default.html"
 
@@ -32,7 +32,7 @@ DEFAULTS = {
 
 
 def slug(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "book"
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "untitled"
 
 
 def output_path(args, root: Path, ext: str, suffix: str = "") -> Path:
@@ -50,8 +50,6 @@ def resolve(raw: dict, root: Path) -> argparse.Namespace:
     args = argparse.Namespace(**raw)
     cfg = {}
     cfg_path = root / args.config
-    if not cfg_path.exists() and args.config == "ms.toml" and (root / "book.toml").exists():
-        warn("found book.toml but no ms.toml; rename it to ms.toml (the default config name)")
     if cfg_path.exists():
         try:
             with open(cfg_path, "rb") as f:
