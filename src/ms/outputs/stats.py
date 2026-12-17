@@ -21,7 +21,7 @@ def build_stats(args, chapters) -> str:
             continue
         words = count_words([ch])
         total += words
-        title = ch["title"].replace("|", "\\|")
+        title = ch["label"].replace("|", "\\|")
         rows.append(f"| {ch['num']} | {title} | {words:,} | {pages(words)} |")
     rows.append(f"| | **Total** | **{total:,}** | **{pages(total)}** |")
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")

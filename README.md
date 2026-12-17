@@ -35,9 +35,11 @@ ms clean                # delete the output directory
 ms --help
 ```
 
-Chapters are named `1-foo.md`, `2-bar.md`, ... Numbers may have gaps; gaps become
-placeholders (skipped in the docx). Each chapter starts with a `# Title`, which may
-contain inline markdown. Scene breaks are `---`, `***` or `* * *` on their own line,
+Chapters are named `1-foo.md`, `2-bar.md`, ... The number is only for ordering, and may have
+gaps; gaps become placeholders (skipped in the docx). A chapter's heading is whatever its
+`# ` line says, with inline markdown allowed: `# The Train`, `# 3`, `# Chapter Three`. A
+chapter with no `# ` line is unnamed: no heading in any output, but it still starts a new page
+or section. Contents lists and the stats table call it "Chapter N". Scene breaks are `---`, `***` or `* * *` on their own line,
 with a blank line above.
 
 ## Config

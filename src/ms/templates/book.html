@@ -44,8 +44,8 @@ body { background: var(--panel); }
 #status { font: 0.75rem system-ui, sans-serif; color: var(--muted); min-height: 1em; }
 
 /* pages: every chapter starts a new page; the title page fills the first one */
-section.chapter { break-before: column; }
-section.chapter h1 { padding-top: 3rem; break-after: avoid; }
+section.chapter { break-before: column; padding-top: 3rem; }
+section.chapter h1 { break-after: avoid; }
 :is(section.chapter) :is(h2, h3) { break-after: avoid; }
 section.chapter p { orphans: 2; widows: 2; }
 .titlepage {

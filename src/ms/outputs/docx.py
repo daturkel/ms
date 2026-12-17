@@ -202,11 +202,14 @@ def cmd_docx(args, root):
         blocks = parse_blocks(ch["text"])
         if blocks and blocks[0][0] == "h1":  # the chapter title is emitted below
             blocks = blocks[1:]
-        add_inline(doc.add_paragraph(style="Heading 1"), ch["title"])
+        if ch["title"] is not None:
+            add_inline(doc.add_paragraph(style="Heading 1"), ch["title"])
+        # an unnamed chapter has no heading to start the new page, so its first paragraph does
+        opening = ch["title"] is None
         prev = None  # (kind, group) of the previous block
         for kind, text, group in blocks:
             if kind == "break":
-                single(doc.add_paragraph("#"), WD_ALIGN_PARAGRAPH.CENTER)
+                p = single(doc.add_paragraph("#"), WD_ALIGN_PARAGRAPH.CENTER)
             elif kind.startswith("h"):
                 p = single(doc.add_paragraph(), WD_ALIGN_PARAGRAPH.CENTER)
                 add_inline(p, text, bold=True)
@@ -219,6 +222,10 @@ def cmd_docx(args, root):
                 if prev != (kind, group):
                     p.paragraph_format.first_line_indent = Inches(0)
                 add_inline(p, text)
+            if opening:
+                p.paragraph_format.page_break_before = True
+                p.paragraph_format.space_before = Inches(2.5)  # same drop as a chapter heading
+                opening = False
             prev = (kind, group)
 
     doc.core_properties.title = args.title

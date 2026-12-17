@@ -35,8 +35,16 @@ def load_chapters(chapters_dir: Path, start: int, pad_to: int | None):
             raise BuildError(f"chapter {n} appears twice: {found[n]['path'].name} and {p.name}")
         text = p.read_text(encoding="utf-8")
         h1 = H1_RE.search(text)
-        title = h1.group(1) if h1 else m.group(2).replace("-", " ").replace("_", " ").title()
-        found[n] = {"num": n, "path": p, "text": text.strip("\n"), "title": title, "missing": False}
+        # no `# Heading` line means the chapter is deliberately unnamed
+        title = h1.group(1) if h1 else None
+        found[n] = {
+            "num": n,
+            "path": p,
+            "text": text.strip("\n"),
+            "title": title,
+            "label": title or f"Chapter {n}",  # for navigation and tables, never the book text
+            "missing": False,
+        }
 
     if not found and not pad_to:
         raise BuildError(f"no chapter files like 1-name.md in {chapters_dir}")
@@ -50,7 +58,8 @@ def load_chapters(chapters_dir: Path, start: int, pad_to: int | None):
                 "num": n,
                 "path": None,
                 "text": "",
-                "title": f"Chapter {n}",
+                "title": None,
+                "label": f"Chapter {n}",
                 "missing": True,
             }
         )
@@ -79,11 +88,9 @@ def check_chapters(chapters) -> None:
         if ch["missing"]:
             continue
         text = ch["text"]
-        if not H1_RE.search(text):
-            chapter_warn(ch, f"no '# Title' heading; using \"{ch['title']}\" from the filename")
         body = prose_lines(text)
         if not WORD_RE.search(body):
-            chapter_warn(ch, "has no text beyond its title")
+            chapter_warn(ch, "has no text beyond its heading")
         straight = len(re.findall(r"[\"']", body))
         curly = len(re.findall(r"[“”‘’]", body))
         if straight and curly:
