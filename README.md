@@ -27,7 +27,6 @@ ms build html docx      # any combination
 ms build all            # every output
 
 ms watch                # build the HTML, serve it, rebuild + reload on every change
-ms typora               # write matching Typora themes (light + dark)
 ms lint                 # report problems; exits 1 if any (good for scripts)
 ms lint --fix           # curl straight quotes in the chapters (snapshots first)
 ms snapshot             # timestamped zip of the project source
@@ -69,9 +68,15 @@ Set `template` in `ms.toml`:
   `{{vars_css}}`, `{{base_css}}`, `{{prose_css}}`, `{{theme_js}}`, `{{theme_button}}`.
 
 All three share the same typography (`templates/shared/prose.css` and `base.css`) and light/dark
-palettes (`theme.py`). `ms typora` generates Typora themes from the same files, so the editor,
-the HTML and any template look alike: change the style once and rebuild. It writes
-`<name>.css` and `<name>-dark.css` into Typora's themes folder (`--to DIR` to choose another).
+palettes (`theme.py`), so changing the style once changes every layout.
+
+## Extras
+
+`extras/typora/` has light and dark Typora themes (`ms.css`, `ms-dark.css`) built from that same
+styling, so the editor matches the HTML. Copy them into Typora's themes folder (Preferences >
+Appearance > Open Theme Folder) and pick them from the Themes menu. They are generated and
+committed; after changing a template or palette, run `uv run python scripts/build_extras.py`
+(a test fails if they go stale).
 
 ## Layout
 
@@ -86,9 +91,10 @@ src/ms/
   lint.py         ms lint
   project.py      ms init, snapshot, clean
   serve.py        ms watch: rebuild on change + live-reload preview server
-  theme.py        palettes + the shared CSS/JS fragments templates and Typora use
-  typora.py       ms typora
+  theme.py        palettes + the shared CSS/JS fragments the templates use
   templates/      chapters.html, scroll.html, book.html; shared/ holds the common CSS and JS
+scripts/          build_extras.py (+ typora.css): generates extras/ from the templates
+extras/           generated Typora themes
 tests/            pytest; helpers in conftest.py
 ```
 

@@ -163,29 +163,6 @@ def test_unknown_template_error_names_the_bundled_ones(tmp_path, capsys):
     assert "template not found" in err and "chapters, scroll, book" in err
 
 
-def test_typora_writes_light_and_dark_themes(tmp_path):
-    write_book(tmp_path)
-    dest = tmp_path / "themes"
-    dest.mkdir()
-    run(tmp_path, "typora", "--to", str(dest))
-    light = (dest / "t.css").read_text(encoding="utf-8")
-    dark = (dest / "t-dark.css").read_text(encoding="utf-8")
-    assert "--bg: #faf8f4" in light and "--bg: #1b1a18" in dark
-    for css in (light, dark):
-        assert (
-            "#write" in css
-            and "--side-bar-bg-color" in css
-            and ":is(section.chapter, #write)" in css
-        )
-
-
-def test_typora_missing_folder_is_an_error(tmp_path, capsys):
-    write_book(tmp_path)
-    with pytest.raises(SystemExit):
-        run(tmp_path, "typora", "--to", str(tmp_path / "nowhere"))
-    assert "theme folder not found" in capsys.readouterr().err
-
-
 def heading_texts(doc):
     return [p.text for p in doc.paragraphs if p.style is not None and p.style.name == "Heading 1"]
 
