@@ -1,9 +1,16 @@
 [project]
 name = "ms"
 version = "0.1.0"
-description = "Compile numbered markdown chapters into a single markdown file, a paginated HTML book, stats, and a manuscript-format .docx"
+description = "Compile numbered markdown chapters into one markdown file, an HTML book, word-count stats, and a manuscript-format .docx"
 readme = "README.md"
 requires-python = ">=3.11"
+keywords = ["markdown", "manuscript", "fiction", "writing", "docx", "static-site"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: End Users/Desktop",
+    "Programming Language :: Python :: 3",
+    "Topic :: Text Processing :: Markup :: Markdown",
+]
 dependencies = ["markdown", "python-docx", "rich"]
 
 [project.scripts]

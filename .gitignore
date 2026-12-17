@@ -3,4 +3,8 @@ __pycache__/
 *.egg-info/
 dist/
 .pytest_cache/
+.ruff_cache/
+# a book project's own output, if you work inside a clone
+/build/
+/snapshots/
 .DS_Store

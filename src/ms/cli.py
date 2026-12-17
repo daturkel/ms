@@ -24,6 +24,7 @@ ms.toml; command-line flags override it.
 
 import argparse
 import sys
+from importlib.metadata import version
 from pathlib import Path
 
 from ms.config import resolve
@@ -38,6 +39,7 @@ def main():
     ap = argparse.ArgumentParser(
         prog="ms", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
+    ap.add_argument("--version", action="version", version=f"ms {version('ms')}")
     ap.add_argument("--root", default=".", help="project directory (default: current)")
     ap.add_argument(
         "--config", default="ms.toml", help="config file, relative to root (default: ms.toml)"

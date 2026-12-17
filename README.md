@@ -11,8 +11,11 @@ Compile a folder of numbered markdown chapters into:
 
 ## Install
 
+Needs Python 3.11+ and [uv](https://docs.astral.sh/uv/). From a clone of this repo:
+
 ```sh
-uv tool install --editable ~/code/ms    # puts `ms` on your PATH
+uv tool install .      # puts `ms` on your PATH (add --editable to hack on it)
+ms --version
 ```
 
 ## Use
@@ -109,3 +112,5 @@ uv run pre-commit install    # once per clone: runs the checks below on every co
 
 The pre-commit hooks are whitespace/TOML/YAML hygiene, `ruff check --fix`, `ruff format` and
 `ty check`. ruff and ty run through `uv`, so they use the versions pinned in `uv.lock`.
+
+CI (`.github/workflows/ci.yml`) runs the same checks on Python 3.11 to 3.13.

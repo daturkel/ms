@@ -204,3 +204,10 @@ def test_number_only_heading_is_just_a_heading(tmp_path):
     assert re.search(r"<h1[^>]*>2</h1>", page) and '<a href="#ch2">2</a>' in page
     doc = Document(tmp_path / "build" / "t.docx")
     assert "2" in heading_texts(doc)
+
+
+def test_version_flag(tmp_path, capsys):
+    with pytest.raises(SystemExit) as exc:
+        run(tmp_path, "--version")
+    assert exc.value.code == 0
+    assert capsys.readouterr().out.startswith("ms ")
