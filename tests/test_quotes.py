@@ -16,5 +16,5 @@ from ms import quotes
         ('*"italic"* and "end"', "*“italic”* and “end”"),
     ],
 )
-def test_curl_quotes(raw, expected):
+def test_curl_quotes(raw: str, expected: str):
     assert quotes.curl_quotes(raw) == expected

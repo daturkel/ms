@@ -1,6 +1,7 @@
 import markdown
 
 from ms import chapters
+from ms.chapters import Chapter
 from ms.outputs import docx as docx_out
 from ms.outputs import html as html_out
 
@@ -20,8 +21,16 @@ def test_parse_blocks_scene_breaks_and_quotes():
     assert groups[0] == groups[1]  # one blockquote, two paragraphs
 
 
-def make_chapter(num, text, name="x"):
-    return {"num": num, "path": None, "text": text, "title": f"Chapter {num}", "missing": False}
+def make_chapter(num: int, text: str) -> Chapter:
+    label = f"Chapter {num}"
+    return {
+        "num": num,
+        "path": None,
+        "text": text,
+        "title": label,
+        "label": label,
+        "missing": False,
+    }
 
 
 def test_count_words_skips_headings_and_quote_markers():

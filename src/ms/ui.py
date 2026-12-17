@@ -14,11 +14,11 @@ class BuildError(Exception):
 
 
 # Text.assemble keeps file names and [1, 2, 3] lists from being read as rich markup.
-def ok(msg: str) -> None:
+def ok(msg: str):
     console.print(Text.assemble(("✓ ", "bold green"), msg))
 
 
-def note(msg: str) -> None:
+def note(msg: str):
     console.print(Text(msg, style="dim"))
 
 
@@ -29,16 +29,16 @@ def has_warnings() -> bool:
     return bool(_seen_warnings)
 
 
-def reset_warnings() -> None:
+def reset_warnings():
     _seen_warnings.clear()
 
 
-def warn(msg: str) -> None:
+def warn(msg: str):
     if msg in _seen_warnings:  # `build` loads the chapters once per output
         return
     _seen_warnings.add(msg)
     errconsole.print(Text.assemble(("warning ", "bold yellow"), msg))
 
 
-def fail(msg: str) -> None:
+def fail(msg: str):
     errconsole.print(Text.assemble(("error ", "bold red"), msg))

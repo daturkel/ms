@@ -1,16 +1,19 @@
 """Per-chapter and total word/page counts."""
 
+from argparse import Namespace
+from collections.abc import Sequence
 from datetime import datetime
+from pathlib import Path
 
-from ms.chapters import WORDS_PER_PAGE, count_words, load
+from ms.chapters import WORDS_PER_PAGE, Chapter, count_words, load
 from ms.config import output_path
 from ms.outputs.common import report
 
 
-def build_stats(args, chapters) -> str:
+def build_stats(args: Namespace, chapters: Sequence[Chapter]) -> str:
     """Markdown table of per-chapter and total word and page counts."""
 
-    def pages(words):
+    def pages(words: int) -> str:
         return f"{words / WORDS_PER_PAGE:.1f}"
 
     rows = ["| Ch | Title | Words | Pages |", "|---:|:------|------:|------:|"]
@@ -32,7 +35,7 @@ def build_stats(args, chapters) -> str:
     return header + "\n" + "\n".join(rows) + "\n"
 
 
-def cmd_stats(args, root):
+def cmd_stats(args: Namespace, root: Path):
     chapters = load(args, root)
     out = output_path(args, root, "md", "-stats")
     out.parent.mkdir(parents=True, exist_ok=True)

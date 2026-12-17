@@ -3,9 +3,11 @@
 import threading
 import time
 import webbrowser
+from argparse import Namespace
 from datetime import datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import Any
 
 from rich.text import Text
 
@@ -40,18 +42,20 @@ LIVE_RELOAD_JS = """<script>
 class QuietServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def handle_error(self, request, client_address):  # dropped connections are routine
+    def handle_error(
+        self, request: object, client_address: object
+    ):  # dropped connections are routine
         pass
 
 
-def make_handler(directory: Path, html_name: str):
+def make_handler(directory: Path, html_name: str) -> type[SimpleHTTPRequestHandler]:
     page = directory / html_name
 
     class Handler(SimpleHTTPRequestHandler):
-        def __init__(self, *a, **kw):
+        def __init__(self, *a: Any, **kw: Any):
             super().__init__(*a, directory=str(directory), **kw)
 
-        def log_message(self, format, *args):  # keep the terminal quiet
+        def log_message(self, format: str, *args: Any):  # keep the terminal quiet
             pass
 
         def _send(self, body: bytes, ctype: str, status: int = 200):
@@ -62,7 +66,7 @@ def make_handler(directory: Path, html_name: str):
             self.end_headers()
             self.wfile.write(body)
 
-        def do_GET(self):
+        def do_GET(self) -> None:
             path = self.path.split("?", 1)[0]
             if path == "/__version":
                 try:
@@ -83,7 +87,7 @@ def make_handler(directory: Path, html_name: str):
     return Handler
 
 
-def start_server(directory: Path, html_name: str, port: int):
+def start_server(directory: Path, html_name: str, port: int) -> tuple[QuietServer, int]:
     """Serve `directory` on localhost in a background thread; try a few ports."""
     handler = make_handler(directory, html_name)
     for p in range(port, port + 10):
@@ -96,12 +100,12 @@ def start_server(directory: Path, html_name: str, port: int):
     raise BuildError(f"no free port in {port}-{port + 9}")
 
 
-def cmd_watch(args, root, raw):
+def cmd_watch(args: Namespace, root: Path, raw: dict[str, Any]):
     """Rebuild the HTML whenever chapters, the template or the config change, and
     serve it with live reload."""
     names = pick_outputs(args.targets, ["html"])
 
-    def signature(a):
+    def signature(a: Namespace) -> tuple[tuple[str, int], ...]:
         paths = list((root / a.chapters).glob("*.md")) + [template_file(a, root), root / a.config]
         return tuple((str(p), p.stat().st_mtime_ns) for p in sorted(paths) if p.exists())
 

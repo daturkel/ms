@@ -1,10 +1,12 @@
 import re
+from pathlib import Path
 
 import pytest
 from conftest import names, run, write_book
+from docx.document import Document as DocxDocument
 
 
-def test_build_outputs_and_gap_placeholder(tmp_path):
+def test_build_outputs_and_gap_placeholder(tmp_path: Path):
     write_book(tmp_path)
     run(tmp_path, "build")
     out = tmp_path / "build"
@@ -15,21 +17,23 @@ def test_build_outputs_and_gap_placeholder(tmp_path):
     assert "*not written*" in stats and "| | **Total** | **7** |" in stats
 
 
-def test_mixed_quote_warning_printed_once_per_build(tmp_path, capsys):
+def test_mixed_quote_warning_printed_once_per_build(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
     write_book(tmp_path)
     run(tmp_path, "build")
     err = capsys.readouterr().err
     assert err.count("mixes straight and curly quotes") == 1
 
 
-def test_lint_fix_rewrites_and_snapshots(tmp_path):
+def test_lint_fix_rewrites_and_snapshots(tmp_path: Path):
     write_book(tmp_path)
     run(tmp_path, "lint", "--fix")
     assert '"' not in (tmp_path / "chapters" / "1-one.md").read_text(encoding="utf-8")
     assert list((tmp_path / "snapshots").glob("snapshot-*.zip"))
 
 
-def test_docx_scene_break_and_title(tmp_path):
+def test_docx_scene_break_and_title(tmp_path: Path):
     from docx import Document
 
     write_book(tmp_path)
@@ -37,12 +41,12 @@ def test_docx_scene_break_and_title(tmp_path):
         "# *Three*\n\nBody.\n\n---\n\nMore.\n", encoding="utf-8"
     )
     run(tmp_path, "build", "docx")
-    doc = Document(tmp_path / "build" / "t.docx")
+    doc = Document(str(tmp_path / "build" / "t.docx"))
     texts = [p.text for p in doc.paragraphs]
     assert "#" in texts and "Three" in texts and "ONE" not in texts[:1]
 
 
-def test_init_scaffolds_and_refuses_overwrite(tmp_path):
+def test_init_scaffolds_and_refuses_overwrite(tmp_path: Path):
     run(tmp_path, "init")
     assert (tmp_path / "ms.toml").exists()
     assert (tmp_path / "chapters" / "1-first-chapter.md").exists()
@@ -50,7 +54,7 @@ def test_init_scaffolds_and_refuses_overwrite(tmp_path):
         run(tmp_path, "init")
 
 
-def test_bad_config_is_reported_not_traceback(tmp_path, capsys):
+def test_bad_config_is_reported_not_traceback(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     write_book(tmp_path)
     (tmp_path / "ms.toml").write_text("title = \n", encoding="utf-8")
     with pytest.raises(SystemExit) as e:
@@ -59,32 +63,32 @@ def test_bad_config_is_reported_not_traceback(tmp_path, capsys):
     assert "ms.toml" in capsys.readouterr().err
 
 
-def test_build_default_excludes_docx(tmp_path):
+def test_build_default_excludes_docx(tmp_path: Path):
     write_book(tmp_path)
     run(tmp_path, "build")
     assert names(tmp_path) == {"t.md", "t.html", "t-stats.md"}
 
 
-def test_build_named_outputs_only(tmp_path):
+def test_build_named_outputs_only(tmp_path: Path):
     write_book(tmp_path)
     run(tmp_path, "build", "docx", "stats")
     assert names(tmp_path) == {"t.docx", "t-stats.md"}
 
 
-def test_build_all(tmp_path):
+def test_build_all(tmp_path: Path):
     write_book(tmp_path)
     run(tmp_path, "build", "all")
     assert names(tmp_path) == {"t.md", "t.html", "t-stats.md", "t.docx"}
 
 
-def test_outputs_from_config(tmp_path):
+def test_outputs_from_config(tmp_path: Path):
     write_book(tmp_path)
     (tmp_path / "ms.toml").write_text('title = "T"\noutputs = ["md"]\n', encoding="utf-8")
     run(tmp_path, "build")
     assert names(tmp_path) == {"t.md"}
 
 
-def test_unknown_output_is_an_error(tmp_path, capsys):
+def test_unknown_output_is_an_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     write_book(tmp_path)
     with pytest.raises(SystemExit) as e:
         run(tmp_path, "build", "pdf")
@@ -92,7 +96,7 @@ def test_unknown_output_is_an_error(tmp_path, capsys):
     assert "unknown output" in capsys.readouterr().err
 
 
-def test_out_flag_and_clean(tmp_path):
+def test_out_flag_and_clean(tmp_path: Path):
     write_book(tmp_path)
     run(tmp_path, "--out", "dist", "build", "md")
     assert (tmp_path / "dist" / "t.md").exists()
@@ -100,7 +104,7 @@ def test_out_flag_and_clean(tmp_path):
     assert not (tmp_path / "dist").exists()
 
 
-def test_lint_exit_status(tmp_path):
+def test_lint_exit_status(tmp_path: Path):
     write_book(tmp_path)
     with pytest.raises(SystemExit) as e:  # straight quotes present
         run(tmp_path, "lint")
@@ -109,12 +113,12 @@ def test_lint_exit_status(tmp_path):
     run(tmp_path, "lint")  # clean now: exits 0 (no SystemExit)
 
 
-def test_no_command_prints_help(tmp_path, capsys):
+def test_no_command_prints_help(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     run(tmp_path)
     assert "ms build" in capsys.readouterr().out
 
 
-def test_output_names_share_one_stem(tmp_path):
+def test_output_names_share_one_stem(tmp_path: Path):
     write_book(tmp_path)
     (tmp_path / "ms.toml").write_text('title = "My Book: A Novel"\n', encoding="utf-8")
     run(tmp_path, "build", "all")
@@ -126,7 +130,7 @@ def test_output_names_share_one_stem(tmp_path):
     }
 
 
-def test_name_key_overrides_slug(tmp_path):
+def test_name_key_overrides_slug(tmp_path: Path):
     write_book(tmp_path)
     (tmp_path / "ms.toml").write_text('title = "T"\nname = "author_my-book"\n', encoding="utf-8")
     run(tmp_path, "build", "md", "docx")
@@ -134,7 +138,7 @@ def test_name_key_overrides_slug(tmp_path):
 
 
 @pytest.mark.parametrize("template", ["chapters", "scroll", "book"])
-def test_bundled_templates_build_cleanly(tmp_path, template):
+def test_bundled_templates_build_cleanly(tmp_path: Path, template: str):
     write_book(tmp_path)
     (tmp_path / "ms.toml").write_text(f'title = "T"\ntemplate = "{template}"\n', encoding="utf-8")
     run(tmp_path, "build", "html")
@@ -145,7 +149,7 @@ def test_bundled_templates_build_cleanly(tmp_path, template):
     assert 'id="toggle-theme"' in page and 'id="ch1"' in page and 'id="title"' in page
 
 
-def test_custom_template_path(tmp_path):
+def test_custom_template_path(tmp_path: Path):
     write_book(tmp_path)
     (tmp_path / "mine.html").write_text("<h1>{{title}}</h1>{{chapters}}", encoding="utf-8")
     (tmp_path / "ms.toml").write_text('title = "T"\ntemplate = "mine.html"\n', encoding="utf-8")
@@ -154,7 +158,9 @@ def test_custom_template_path(tmp_path):
     assert page.startswith("<h1>T</h1>") and 'id="ch3"' in page
 
 
-def test_unknown_template_error_names_the_bundled_ones(tmp_path, capsys):
+def test_unknown_template_error_names_the_bundled_ones(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
     write_book(tmp_path)
     (tmp_path / "ms.toml").write_text('title = "T"\ntemplate = "nope.html"\n', encoding="utf-8")
     with pytest.raises(SystemExit):
@@ -163,11 +169,11 @@ def test_unknown_template_error_names_the_bundled_ones(tmp_path, capsys):
     assert "template not found" in err and "chapters, scroll, book" in err
 
 
-def heading_texts(doc):
+def heading_texts(doc: DocxDocument) -> list[str]:
     return [p.text for p in doc.paragraphs if p.style is not None and p.style.name == "Heading 1"]
 
 
-def test_unnamed_chapter_is_first_class(tmp_path, capsys):
+def test_unnamed_chapter_is_first_class(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     from docx import Document
 
     write_book(tmp_path)  # chapters 1 and 3 have headings
@@ -187,14 +193,14 @@ def test_unnamed_chapter_is_first_class(tmp_path, capsys):
 
     assert "| 2 | Chapter 2 |" in (tmp_path / "build" / "t-stats.md").read_text(encoding="utf-8")
 
-    doc = Document(tmp_path / "build" / "t.docx")
+    doc = Document(str(tmp_path / "build" / "t.docx"))
     assert heading_texts(doc) == ["One", "Three"]
     first = next(p for p in doc.paragraphs if p.text.startswith("Just text"))
     assert first.paragraph_format.page_break_before  # starts its own page without a heading
     assert first.paragraph_format.space_before.inches == 2.5
 
 
-def test_number_only_heading_is_just_a_heading(tmp_path):
+def test_number_only_heading_is_just_a_heading(tmp_path: Path):
     from docx import Document
 
     write_book(tmp_path)
@@ -202,11 +208,11 @@ def test_number_only_heading_is_just_a_heading(tmp_path):
     run(tmp_path, "build", "html", "docx")
     page = (tmp_path / "build" / "t.html").read_text(encoding="utf-8")
     assert re.search(r"<h1[^>]*>2</h1>", page) and '<a href="#ch2">2</a>' in page
-    doc = Document(tmp_path / "build" / "t.docx")
+    doc = Document(str(tmp_path / "build" / "t.docx"))
     assert "2" in heading_texts(doc)
 
 
-def test_version_flag(tmp_path, capsys):
+def test_version_flag(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     with pytest.raises(SystemExit) as exc:
         run(tmp_path, "--version")
     assert exc.value.code == 0

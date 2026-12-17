@@ -2,7 +2,10 @@
 
 import html
 import re
+from argparse import Namespace
 from datetime import datetime
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 from ms.chapters import count_words, load, page_estimate
 from ms.config import TEMPLATES, output_path, template_file
@@ -10,8 +13,11 @@ from ms.outputs.common import report
 from ms.theme import THEME_BUTTON, shared, vars_css
 from ms.ui import BuildError
 
+if TYPE_CHECKING:  # imported lazily in cmd_html to keep other commands quick to start
+    from markdown import Markdown
 
-def inline_html(md, text: str) -> str:
+
+def inline_html(md: "Markdown", text: str) -> str:
     """Render a one-line markdown string (e.g. a chapter title) as inline HTML.
     Falls back to escaped text if markdown would make a block of it (e.g. "1. Foo")."""
     md.reset()
@@ -20,7 +26,7 @@ def inline_html(md, text: str) -> str:
     return m.group(1) if m else html.escape(text)
 
 
-def cmd_html(args, root):
+def cmd_html(args: Namespace, root: Path):
     import markdown
 
     chapters = load(args, root)
@@ -32,7 +38,8 @@ def cmd_html(args, root):
     template = template_path.read_text(encoding="utf-8")
 
     md = markdown.Markdown(extensions=["extra", "sane_lists", "smarty", "toc", "footnotes"])
-    toc_items, sections = [], []
+    toc_items: list[str] = []
+    sections: list[str] = []
     for i, ch in enumerate(chapters):
         cid = f"ch{ch['num']}"
         cls = "chapter missing" if ch["missing"] else "chapter"

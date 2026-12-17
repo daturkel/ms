@@ -38,7 +38,7 @@ def build() -> dict[Path, str]:
     }
 
 
-def main() -> None:
+def main():
     for path, content in build().items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")

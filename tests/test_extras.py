@@ -2,12 +2,13 @@
 
 import importlib.util
 from pathlib import Path
+from types import ModuleType
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "scripts" / "build_extras.py"
 
 
-def load_script():
+def load_script() -> ModuleType:
     spec = importlib.util.spec_from_file_location("build_extras", SCRIPT)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)

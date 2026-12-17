@@ -2,12 +2,14 @@
 
 import shutil
 import zipfile
+from argparse import Namespace
 from datetime import datetime
+from pathlib import Path
 
 from ms.ui import BuildError, note, ok
 
 
-def cmd_clean(args, root):
+def cmd_clean(args: Namespace, root: Path):
     out = root / args.out
     if out.is_dir():
         shutil.rmtree(out)
@@ -40,7 +42,7 @@ author = ""
 """
 
 
-def cmd_init(args, root):
+def cmd_init(args: Namespace, root: Path):
     """Scaffold ms.toml and chapters/ in the project directory."""
     toml_path = root / args.config
     if toml_path.exists():
@@ -56,7 +58,7 @@ def cmd_init(args, root):
     note("next: write something, then run `ms build` (or `ms watch`)")
 
 
-def cmd_snapshot(args, root):
+def cmd_snapshot(args: Namespace, root: Path):
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     snap_dir = root / args.snapshots
     snap_dir.mkdir(parents=True, exist_ok=True)

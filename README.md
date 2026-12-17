@@ -113,6 +113,10 @@ uv run pre-commit install    # once per clone: runs the checks below on every co
 The pre-commit hooks are whitespace/TOML/YAML hygiene, `ruff check --fix`, `ruff format` and
 `ty check`. ruff and ty run through `uv`, so they use the versions pinned in `uv.lock`.
 
+Everything is type-annotated, enforced by ruff's `ANN` rules in both pre-commit and CI: all
+parameters, and any return that carries a value (`-> None` is not required). For types from
+lazily imported libraries, use a `TYPE_CHECKING` import and a quoted annotation.
+
 CI (`.github/workflows/ci.yml`) runs the same checks on Python 3.11 to 3.15.
 
 ## License

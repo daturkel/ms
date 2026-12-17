@@ -1,14 +1,15 @@
 """Pieces shared by the output formats."""
 
+from collections.abc import Sequence
 from pathlib import Path
 
 from rich.text import Text
 
-from ms.chapters import count_words, page_estimate
+from ms.chapters import Chapter, count_words, page_estimate
 from ms.ui import console, note, ok
 
 
-def report(chapters, out):
+def report(chapters: Sequence[Chapter], out: Path):
     present = [c["num"] for c in chapters if not c["missing"]]
     missing = [c["num"] for c in chapters if c["missing"]]
     try:

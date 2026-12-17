@@ -4,6 +4,7 @@ import argparse
 import re
 import tomllib
 from pathlib import Path
+from typing import Any
 
 from ms.ui import BuildError
 
@@ -11,7 +12,7 @@ TEMPLATES_DIR = Path(__file__).parent / "templates"
 TEMPLATES = ("chapters", "scroll", "book")  # bundled; anything else is a path
 
 
-DEFAULTS = {
+DEFAULTS: dict[str, Any] = {
     "title": "Untitled",
     "author": "",
     "chapters": "chapters",
@@ -36,22 +37,22 @@ def slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "untitled"
 
 
-def output_path(args, root: Path, ext: str, suffix: str = "") -> Path:
+def output_path(args: argparse.Namespace, root: Path, ext: str, suffix: str = "") -> Path:
     """build/<name><suffix>.<ext>, where <name> is `name` from ms.toml or a slug of the title."""
     return root / args.out / f"{args.name or slug(args.title)}{suffix}.{ext}"
 
 
-def template_file(args, root: Path) -> Path:
+def template_file(args: argparse.Namespace, root: Path) -> Path:
     """A bundled template by name, otherwise a path relative to the project."""
     if args.template in TEMPLATES:
         return TEMPLATES_DIR / f"{args.template}.html"
     return root / args.template
 
 
-def resolve(raw: dict, root: Path) -> argparse.Namespace:
+def resolve(raw: dict[str, Any], root: Path) -> argparse.Namespace:
     """Merge command-line values over ms.toml over built-in defaults."""
     args = argparse.Namespace(**raw)
-    cfg = {}
+    cfg: dict[str, Any] = {}
     cfg_path = root / args.config
     if cfg_path.exists():
         try:

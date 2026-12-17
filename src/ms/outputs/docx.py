@@ -1,6 +1,9 @@
 """Standard-format manuscript (.docx)."""
 
 import re
+from argparse import Namespace
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 from ms.chapters import HR_RE, count_words, load
 from ms.config import output_path
@@ -8,15 +11,22 @@ from ms.outputs.common import report
 from ms.quotes import smarten
 from ms.ui import warn
 
+if TYPE_CHECKING:  # python-docx is imported lazily in the functions that use it
+    from docx.enum.text import WD_PARAGRAPH_ALIGNMENT
+    from docx.styles.style import ParagraphStyle
+    from docx.text.paragraph import Paragraph
+
 MS_FONT = "Times New Roman"
 
 
-def parse_blocks(text: str):
+def parse_blocks(text: str) -> list[tuple[str, str, int | None]]:
     """Split chapter markdown into (kind, text, group) blocks.
 
     kinds: 'h1'..'h6' headings, 'para', 'quote', 'break' (scene break).
     Soft-wrapped lines are joined. `group` separates distinct blockquotes."""
-    blocks, buf, qbuf = [], [], []
+    blocks: list[tuple[str, str, int | None]] = []
+    buf: list[str] = []
+    qbuf: list[str] = []
     group = 0
 
     def flush_p():
@@ -70,7 +80,7 @@ def parse_blocks(text: str):
 INLINE_RE = re.compile(r"(\*\*[^*]+\*\*|\*[^*]+\*)")
 
 
-def add_inline(par, text: str, bold=False):
+def add_inline(par: "Paragraph", text: str, bold: bool = False):
     """Add text to a paragraph, honouring *italic* and **bold**."""
     for part in INLINE_RE.split(smarten(text)):
         if not part:
@@ -87,7 +97,7 @@ def add_inline(par, text: str, bold=False):
             run.bold = bold or None
 
 
-def _style_font(style, size=12, bold=None):
+def _style_font(style: "ParagraphStyle", size: float = 12, bold: bool | None = None):
     from docx.oxml.ns import qn
     from docx.shared import Pt, RGBColor
 
@@ -104,7 +114,7 @@ def _style_font(style, size=12, bold=None):
         rfonts.set(qn(a), MS_FONT)
 
 
-def _page_number_field(par):
+def _page_number_field(par: "Paragraph"):
     from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
 
@@ -118,7 +128,7 @@ def _page_number_field(par):
     par._p.append(fld)
 
 
-def cmd_docx(args, root):
+def cmd_docx(args: Namespace, root: Path):
     from docx import Document
     from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING, WD_TAB_ALIGNMENT
     from docx.shared import Inches, Pt
@@ -174,7 +184,7 @@ def cmd_docx(args, root):
     hp.add_run(f"{surname} / {short_title} / " if surname else f"{short_title} / ")
     _page_number_field(hp)
 
-    def single(par, align=None):
+    def single(par: "Paragraph", align: "WD_PARAGRAPH_ALIGNMENT | None" = None) -> "Paragraph":
         par.paragraph_format.line_spacing_rule = WD_LINE_SPACING.SINGLE
         par.paragraph_format.first_line_indent = Inches(0)
         if align is not None:

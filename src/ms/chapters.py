@@ -1,8 +1,10 @@
 """Finding, loading, checking and counting the chapter files."""
 
 import re
+from argparse import Namespace
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
+from typing import TypedDict
 
 from ms.ui import BuildError, warn
 
@@ -22,17 +24,31 @@ WORD_RE = re.compile(r"[\w'’]+")
 WORDS_PER_PAGE = 250
 
 
-def load_chapters(chapters_dir: Path, start: int, pad_to: int | None):
+class Chapter(TypedDict):
+    """One chapter, or the placeholder for a missing number (`missing` is True, `path` None)."""
+
+    num: int
+    path: Path | None
+    text: str
+    title: str | None  # the `# Heading`; None if the chapter is deliberately unnamed
+    label: str  # for navigation and tables: the title, else "Chapter N"
+    missing: bool
+
+
+def load_chapters(chapters_dir: Path, start: int, pad_to: int | None) -> list[Chapter]:
     """Return a list of dicts, one per chapter number from `start` to the max,
     including placeholders for missing numbers."""
-    found: dict[int, dict[str, Any]] = {}
+    found: dict[int, Chapter] = {}
     for p in sorted(chapters_dir.glob("*.md")):
         m = CHAPTER_RE.match(p.name)
         if not m:
             continue
         n = int(m.group(1))
         if n in found:
-            raise BuildError(f"chapter {n} appears twice: {found[n]['path'].name} and {p.name}")
+            first = found[n]["path"]
+            raise BuildError(
+                f"chapter {n} appears twice: {first.name if first else '?'} and {p.name}"
+            )
         text = p.read_text(encoding="utf-8")
         h1 = H1_RE.search(text)
         # no `# Heading` line means the chapter is deliberately unnamed
@@ -50,7 +66,7 @@ def load_chapters(chapters_dir: Path, start: int, pad_to: int | None):
         raise BuildError(f"no chapter files like 1-name.md in {chapters_dir}")
 
     last = max(max(found, default=0), pad_to or 0)
-    chapters = []
+    chapters: list[Chapter] = []
     for n in range(start, last + 1):
         chapters.append(
             found.get(n)
@@ -67,7 +83,7 @@ def load_chapters(chapters_dir: Path, start: int, pad_to: int | None):
     return chapters
 
 
-def load(args, root: Path) -> list[dict]:
+def load(args: Namespace, root: Path) -> list[Chapter]:
     """Load the chapters named by the resolved options."""
     return load_chapters(root / args.chapters, args.start, args.pad_to)
 
@@ -77,13 +93,15 @@ def prose_lines(text: str) -> str:
     return "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
 
 
-def check_chapters(chapters) -> None:
+def check_chapters(chapters: Sequence[Chapter]):
     """Print non-fatal warnings about the manuscript to stderr."""
 
-    def chapter_warn(ch, msg):
-        warn(f"chapter {ch['num']} ({ch['path'].name}): {msg}")
+    def chapter_warn(ch: Chapter, msg: str):
+        name = ch["path"].name if ch["path"] else "missing"
+        warn(f"chapter {ch['num']} ({name}): {msg}")
 
-    straight_only, curly_only = [], []
+    straight_only: list[int] = []
+    curly_only: list[int] = []
     for ch in chapters:
         if ch["missing"]:
             continue
@@ -119,7 +137,7 @@ def check_chapters(chapters) -> None:
         )
 
 
-def count_words(chapters) -> int:
+def count_words(chapters: Sequence[Chapter]) -> int:
     """Count words in chapter prose, skipping headings and blockquote markers."""
     total = 0
     for ch in chapters:
