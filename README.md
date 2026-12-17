@@ -39,15 +39,19 @@ Chapters are named `1-foo.md`, `2-bar.md`, ... The number is only for ordering, 
 gaps; gaps become placeholders (skipped in the docx). A chapter's heading is whatever its
 `# ` line says, with inline markdown allowed: `# The Train`, `# 3`, `# Chapter Three`. A
 chapter with no `# ` line is unnamed: no heading in any output, but it still starts a new page
-or section. Contents lists and the stats table call it "Chapter N". Scene breaks are `---`, `***` or `* * *` on their own line,
-with a blank line above.
+or section. Contents lists and the stats table call it "Chapter N". There is deliberately no
+chapter-number formatting: write the heading you want.
+
+Scene breaks are `---`, `***` or `* * *` on their own line, with a blank line above.
 
 ## Config
 
 Settings live in `ms.toml`: title, author, `out` (output directory), `outputs` (what a
 bare `ms build` makes), and contact details for the manuscript title page. Command-line
 flags such as `--out`, `--chapters`, `--start` and `--pad-to` override it.
-`template` picks the HTML layout (see below).
+`template` picks the HTML layout (see below). `ms watch` also watches `ms.toml` and re-reads it
+on every rebuild; restart it if you change `title`, `name` or `out`, since the preview server
+keeps serving the file name it started with.
 
 ## Templates
 
@@ -57,7 +61,9 @@ Set `template` in `ms.toml`:
 - `scroll`: the whole book on one page, with a sticky contents list that highlights where you are.
 - `book`: simulated pages. The text flows into fixed-size pages; wide windows show a two-page
   spread (title page on the right, like a real book), narrow ones a single page. Turn pages with
-  the arrow keys, Space, swiping, or the edge buttons.
+  the arrow keys, Space, swiping, or the edge buttons. Limits: chapters start on the next page
+  (not always a right-hand one), pages have no printed numbers (only a "12-13 / 23" status
+  line), and resizing the window re-flows the text, so you keep your chapter but not your line.
 - or a path to your own HTML file. It can use these placeholders: `{{title}}`, `{{author}}`,
   `{{toc}}`, `{{chapters}}`, `{{words}}`, `{{pages}}`, `{{built}}`, plus the shared look:
   `{{vars_css}}`, `{{base_css}}`, `{{prose_css}}`, `{{theme_js}}`, `{{theme_button}}`.

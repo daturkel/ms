@@ -128,9 +128,7 @@ def test_output_names_share_one_stem(tmp_path):
 
 def test_name_key_overrides_slug(tmp_path):
     write_book(tmp_path)
-    (tmp_path / "ms.toml").write_text(
-        'title = "T"\nname = "author_my-book"\n', encoding="utf-8"
-    )
+    (tmp_path / "ms.toml").write_text('title = "T"\nname = "author_my-book"\n', encoding="utf-8")
     run(tmp_path, "build", "md", "docx")
     assert names(tmp_path) == {"author_my-book.md", "author_my-book.docx"}
 
