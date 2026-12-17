@@ -87,7 +87,7 @@ body { font-family: var(--font); line-height: var(--lh); }
 
 #write {
   max-width: var(--measure);
-  padding: 3rem 0 5rem;
+  padding: 3rem 1.5rem 5rem; /* content-box: the column stays --measure wide; the sides only show in narrow windows */
   box-sizing: content-box;
 }
 #write code, #write .md-fences {
