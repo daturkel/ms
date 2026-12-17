@@ -4,11 +4,18 @@ version = "0.1.0"
 description = "Compile numbered markdown chapters into one markdown file, an HTML book, word-count stats, and a manuscript-format .docx"
 readme = "README.md"
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
 keywords = ["markdown", "manuscript", "fiction", "writing", "docx", "static-site"]
 classifiers = [
     "Environment :: Console",
     "Intended Audience :: End Users/Desktop",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
     "Topic :: Text Processing :: Markup :: Markdown",
 ]
 dependencies = ["markdown", "python-docx", "rich"]
