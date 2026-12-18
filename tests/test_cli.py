@@ -390,3 +390,10 @@ def test_underscore_emphasis_and_dashes_agree_between_html_and_docx(tmp_path: Pa
     page = (tmp_path / "build" / "t.html").read_text(encoding="utf-8")
     assert "a—dash and a—long one" in page or "a&mdash;dash and a&mdash;long one" in page
     assert "&ndash;" not in page and "–" not in page
+
+
+def test_stats_heading_is_just_the_title(tmp_path: Path):
+    write_book(tmp_path)
+    run(tmp_path, "build", "stats")
+    text = (tmp_path / "build" / "t-stats.md").read_text(encoding="utf-8")
+    assert text.startswith("# T\n\nCompiled ")

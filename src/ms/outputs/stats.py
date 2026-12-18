@@ -30,8 +30,7 @@ def build_stats(args: Namespace, chapters: Sequence[Chapter]) -> str:
     rows.append(f"| | **Total** | **{total:,}** | **{pages(total)}** |")
     stamp = timestamp(datetime.now())
     header = (
-        f"# {args.title}: stats\n\n"
-        f"Compiled {stamp} · pages estimated at {WORDS_PER_PAGE} words per page\n"
+        f"# {args.title}\n\nCompiled {stamp} · pages estimated at {WORDS_PER_PAGE} words per page\n"
     )
     return header + "\n" + "\n".join(rows) + "\n"
 
