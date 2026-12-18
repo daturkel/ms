@@ -6,15 +6,36 @@ from conftest import names, run, write_book
 from docx.document import Document as DocxDocument
 
 
-def test_build_outputs_and_gaps_are_just_order(tmp_path: Path):
-    write_book(tmp_path)  # files 1 and 3: the gap is not a chapter
+def test_build_outputs_and_gap_placeholder(tmp_path: Path):
+    write_book(tmp_path)
     run(tmp_path, "build")
     out = tmp_path / "build"
     assert {"t.md", "t.html", "t-stats.md"} <= {p.name for p in out.iterdir()}
-    assert "chapter 2: 3-three.md" in (out / "t.md").read_text(encoding="utf-8")
+    assert "Chapter 2" in (out / "t.md").read_text(encoding="utf-8")  # placeholder
     assert "<em>Three</em>" in (out / "t.html").read_text(encoding="utf-8")
     stats = (out / "t-stats.md").read_text(encoding="utf-8")
-    assert "| 2 | *Three* |" in stats and "| | **Total** | **7** |" in stats
+    assert "*not written*" in stats and "| | **Total** | **7** |" in stats
+
+
+def test_a_run_of_missing_chapters_is_one_placeholder(tmp_path: Path):
+    write_book(tmp_path)  # chapters 1 and 3
+    (tmp_path / "chapters" / "9-nine.md").write_text("# Nine\n\nText.\n", encoding="utf-8")
+    (tmp_path / "chapters" / "2-two.md").write_text("# Two\n\nText.\n", encoding="utf-8")
+    run(tmp_path, "build", "md", "html", "stats")
+    out = tmp_path / "build"
+    md = (out / "t.md").read_text(encoding="utf-8")
+    assert "# Chapter 4–8" in md and md.count("MISSING") == 1
+    page = (out / "t.html").read_text(encoding="utf-8")
+    assert '<a href="#ch4">Chapter 4–8</a>' in page and 'id="ch9"' in page
+    assert "| 4–8 | *not written* |" in (out / "t-stats.md").read_text(encoding="utf-8")
+
+
+def test_leading_gap_counts_from_chapter_one(tmp_path: Path):
+    write_book(tmp_path)
+    (tmp_path / "chapters" / "1-one.md").rename(tmp_path / "chapters" / "3-extra.md")
+    (tmp_path / "chapters" / "3-three.md").rename(tmp_path / "chapters" / "4-three.md")
+    run(tmp_path, "build", "md")
+    assert "# Chapter 1–2" in (tmp_path / "build" / "t.md").read_text(encoding="utf-8")
 
 
 def test_mixed_quote_warning_printed_once_per_build(
@@ -155,7 +176,7 @@ def test_custom_template_path(tmp_path: Path):
     (tmp_path / "ms.toml").write_text('title = "T"\ntemplate = "mine.html"\n', encoding="utf-8")
     run(tmp_path, "build", "html")
     page = (tmp_path / "build" / "t.html").read_text(encoding="utf-8")
-    assert page.startswith("<h1>T</h1>") and 'id="ch2"' in page
+    assert page.startswith("<h1>T</h1>") and 'id="ch3"' in page
 
 
 def test_unknown_template_error_names_the_bundled_ones(
@@ -274,6 +295,7 @@ def test_outline_lists_in_order_with_summaries(tmp_path: Path, capsys: pytest.Ca
     run(tmp_path, "outline")
     out = capsys.readouterr().out
     assert out.index("1-one.md") < out.index("2-two.md") < out.index("3-three.md")
+    assert "4-four.md" in out and "Chapter 5" not in out
     assert "She boards the train." in out  # frontmatter summary
     assert "It was late." in out and "Very late" not in out  # opening-sentence fallback
     assert "(untitled)" in out and "4-four.md" in out
@@ -287,3 +309,22 @@ def test_duplicate_numbers_are_an_error(tmp_path: Path, capsys: pytest.CaptureFi
     with pytest.raises(SystemExit):
         run(tmp_path, "build", "md")
     assert "two chapters are numbered 3" in capsys.readouterr().err
+
+
+def test_zero_padded_numbers_parse(tmp_path: Path):
+    write_book(tmp_path)  # 1-one.md, 3-three.md
+    ch = tmp_path / "chapters"
+    (ch / "1-one.md").rename(ch / "001-one.md")
+    (ch / "3-three.md").rename(ch / "03-three.md")
+    run(tmp_path, "build", "md")
+    md = (tmp_path / "build" / "t.md").read_text(encoding="utf-8")
+    assert "chapter 1: 001-one.md" in md and "chapter 3: 03-three.md" in md
+    assert "# Chapter 2" in md  # placeholder for the gap, so 001 and 03 were read as 1 and 3
+
+
+def test_zero_padded_duplicate_is_an_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    write_book(tmp_path)
+    (tmp_path / "chapters" / "01-again.md").write_text("# Again\n\nText.\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        run(tmp_path, "build", "md")
+    assert "two chapters are numbered 1" in capsys.readouterr().err

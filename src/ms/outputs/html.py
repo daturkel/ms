@@ -42,12 +42,18 @@ def cmd_html(args: Namespace, root: Path):
     sections: list[str] = []
     for i, ch in enumerate(chapters):
         cid = f"ch{ch['num']}"
-        cls = "chapter" if ch["title"] is not None else "chapter unnamed"
-        md.reset()
-        body = md.convert(ch["text"])
+        cls = "chapter missing" if ch["missing"] else "chapter"
+        if ch["title"] is None and not ch["missing"]:
+            cls += " unnamed"
+        if ch["missing"]:
+            body = f'<h1>{ch["label"]}</h1><p class="placeholder">Not written yet.</p>'
+        else:
+            md.reset()
+            body = md.convert(ch["text"])
         sections.append(f'<section id="{cid}" class="{cls}" data-index="{i}">\n{body}\n</section>')
         label = inline_html(md, ch["label"])
-        toc_items.append(f'<li><a href="#{cid}">{label}</a></li>')
+        item_cls = ' class="missing"' if ch["missing"] else ""
+        toc_items.append(f'<li{item_cls}><a href="#{cid}">{label}</a></li>')
 
     subs = {
         "title": html.escape(args.title),

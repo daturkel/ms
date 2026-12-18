@@ -28,20 +28,44 @@ WORDS_PER_PAGE = 250
 
 
 class Chapter(TypedDict):
-    """One chapter. `num` is its position in the book, not the number in its filename."""
+    """One chapter, or the placeholder for a run of missing numbers (`missing` is True, `path`
+    None). `num` is the number in the filename; `last` is the end of a missing run (else `num`)."""
 
     num: int
-    path: Path
+    last: int
+    path: Path | None
     text: str  # the body: no frontmatter, no surrounding blank lines
     title: str | None  # the `# Heading`; None if the chapter is deliberately unnamed
     label: str  # for navigation and tables: the title, else "Chapter N"
     summary: str | None  # `summary` from the frontmatter, if any
     meta: dict[str, Any]  # all the frontmatter
     line_offset: int  # lines in the file above `text`, to report real line numbers
+    missing: bool
+
+
+def span(ch: Chapter) -> str:
+    """The chapter's number as shown to readers: "4", or "3–8" for a run of missing chapters."""
+    return str(ch["num"]) if ch["num"] == ch["last"] else f"{ch['num']}–{ch['last']}"
+
+
+def placeholder(first: int, last: int) -> Chapter:
+    return {
+        "num": first,
+        "last": last,
+        "path": None,
+        "text": "",
+        "title": None,
+        "label": f"Chapter {first}" if first == last else f"Chapter {first}–{last}",
+        "summary": None,
+        "meta": {},
+        "line_offset": 0,
+        "missing": True,
+    }
 
 
 def load_chapters(chapters_dir: Path) -> list[Chapter]:
-    """Return the chapters in filename-number order. The numbers only order them: gaps are fine."""
+    """Return the chapters in number order, counting from 1. Each run of missing numbers becomes
+    one placeholder (`missing` True), so chapters 1, 2 and 9 give 1, 2 and "3–8", then 9."""
     found: dict[int, Path] = {}
     for p in chapters_dir.glob("*.md"):
         m = CHAPTER_RE.match(p.name)
@@ -57,7 +81,11 @@ def load_chapters(chapters_dir: Path) -> list[Chapter]:
         raise BuildError(f"no chapter files like 1-name.md in {chapters_dir}")
 
     chapters: list[Chapter] = []
-    for position, n in enumerate(sorted(found), start=1):
+    expected = 1
+    for n in sorted(found):
+        if n > expected:
+            chapters.append(placeholder(expected, n - 1))
+        expected = n + 1
         p = found[n]
         try:
             head, body, meta = split_frontmatter(p.read_text(encoding="utf-8"))
@@ -70,14 +98,16 @@ def load_chapters(chapters_dir: Path) -> list[Chapter]:
         summary = " ".join(str(meta.get("summary") or "").split())
         chapters.append(
             {
-                "num": position,
+                "num": n,
+                "last": n,
                 "path": p,
                 "text": text,
                 "title": title,
-                "label": title or f"Chapter {position}",  # for navigation and tables only
+                "label": title or f"Chapter {n}",  # for navigation and tables only
                 "summary": summary or None,
                 "meta": meta,
                 "line_offset": head.count("\n") + len(body) - len(body.lstrip("\n")),
+                "missing": False,
             }
         )
     check_chapters(chapters)
@@ -98,11 +128,14 @@ def check_chapters(chapters: Sequence[Chapter]):
     """Print non-fatal warnings about the manuscript to stderr."""
 
     def chapter_warn(ch: Chapter, msg: str):
-        warn(f"chapter {ch['num']} ({ch['path'].name}): {msg}")
+        name = ch["path"].name if ch["path"] else "missing"
+        warn(f"chapter {ch['num']} ({name}): {msg}")
 
     straight_only: list[int] = []
     curly_only: list[int] = []
     for ch in chapters:
+        if ch["missing"]:
+            continue
         text = ch["text"]
         body = prose_lines(text)
         if not WORD_RE.search(body):
@@ -140,6 +173,8 @@ def count_words(chapters: Sequence[Chapter]) -> int:
     """Count words in chapter prose, skipping headings and blockquote markers."""
     total = 0
     for ch in chapters:
+        if ch["missing"]:
+            continue
         body = prose_lines(ch["text"])
         body = re.sub(r"^\s*>+", "", body, flags=re.MULTILINE)
         total += len(WORD_RE.findall(body))

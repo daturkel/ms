@@ -27,6 +27,7 @@ def make_chapter(num: int, text: str) -> Chapter:
     label = f"Chapter {num}"
     return {
         "num": num,
+        "last": num,
         "path": Path(f"{num}-x.md"),
         "text": text,
         "title": label,
@@ -34,6 +35,7 @@ def make_chapter(num: int, text: str) -> Chapter:
         "summary": None,
         "meta": {},
         "line_offset": 0,
+        "missing": False,
     }
 
 

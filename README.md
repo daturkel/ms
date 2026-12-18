@@ -38,9 +38,9 @@ ms clean                # delete the output directory
 ms --help
 ```
 
-Chapters are named `1-foo.md`, `2-bar.md`, ... The number is only for ordering: gaps are fine
-(`10-`, `20-`, `30-` leaves room to insert `15-`), and "Chapter N" labels count position, not
-the number in the filename. Two files with the same number are an error. A chapter's heading is whatever its
+Chapters are named `1-foo.md`, `2-bar.md`, ... The number is only for ordering, and may have
+gaps; each run of missing numbers becomes one placeholder ("Chapter 3–8", skipped in the
+docx). Counting starts at 1. Two files with the same number are an error. A chapter's heading is whatever its
 `# ` line says, with inline markdown allowed: `# The Train`, `# 3`, `# Chapter Three`. A
 chapter with no `# ` line is unnamed: no heading in any output, but it still starts a new page
 or section. Contents lists and the stats table call it "Chapter N". There is deliberately no

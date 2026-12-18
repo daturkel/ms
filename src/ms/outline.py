@@ -6,7 +6,7 @@ from pathlib import Path
 
 from rich.text import Text
 
-from ms.chapters import Chapter, count_words, load, prose_lines
+from ms.chapters import Chapter, count_words, load, prose_lines, span
 from ms.ui import console
 
 SENTENCE_RE = re.compile(r"(.+?[.!?…][\"'”’)\]]*)(?=\s|$)")
@@ -28,10 +28,12 @@ def first_sentence(text: str) -> str:
 
 
 def outline_entry(ch: Chapter) -> Text:
-    """One chapter as a title line and an indented summary line."""
+    """One chapter as a title line and an indented summary line; a gap is a single line."""
+    if ch["path"] is None:
+        return Text.assemble((f"{span(ch):>3}  ", "bold"), (f"{ch['label']} · not written", "dim"))
     words = count_words([ch])
     head = Text.assemble(
-        (f"{ch['num']:>3}  ", "bold"),
+        (f"{span(ch):>3}  ", "bold"),
         (ch["title"], "bold") if ch["title"] else ("(untitled)", "dim"),
         (f"  {ch['path'].name} · {words:,} words", "dim"),
     )
@@ -48,7 +50,7 @@ def cmd_outline(args: Namespace, root: Path):
     chapters = load(args, root)
     for ch in chapters:
         console.print(outline_entry(ch))
-    if any(ch["summary"] is None for ch in chapters):
+    if any(ch["summary"] is None and not ch["missing"] for ch in chapters):
         console.print(
             Text(
                 "\nItalic summaries are opening sentences; add `summary:` frontmatter to a chapter "

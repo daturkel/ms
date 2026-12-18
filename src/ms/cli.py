@@ -16,8 +16,8 @@ Usage: ms <command> [options]
   ms clean               delete the output directory
   ms init                scaffold ms.toml and chapters/ in the current directory
 
-Chapter files are named like 1-foo.md, 2-bar.md, 40-baz.md. The numbers only
-set the order, so leave gaps (10, 20, 30) to insert chapters later. A chapter
+Chapter files are named like 1-foo.md, 2-bar.md, 4-baz.md. Numbers may be
+missing; each run of gaps becomes one placeholder chapter ("Chapter 5–8"). A chapter
 may start with a `---` YAML frontmatter block; `summary:` is shown by `ms outline`
 and nothing in it reaches the outputs. Source files are only ever modified by
 `ms lint --fix`.

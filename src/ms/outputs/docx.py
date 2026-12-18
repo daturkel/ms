@@ -5,7 +5,7 @@ from argparse import Namespace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from ms.chapters import HR_RE, count_words, load
+from ms.chapters import HR_RE, count_words, load, span
 from ms.config import output_path
 from ms.outputs.common import report
 from ms.quotes import smarten
@@ -134,6 +134,10 @@ def cmd_docx(args: Namespace, root: Path):
     from docx.shared import Inches, Pt
 
     chapters = load(args, root)
+    skipped = [span(c) for c in chapters if c["missing"]]
+    if skipped:
+        warn(f"chapters {', '.join(skipped)} are not written; skipped in the manuscript")
+    chapters = [c for c in chapters if not c["missing"]]
 
     byline = args.byline or args.author
     surname = args.surname or (byline.split()[-1] if byline else "")

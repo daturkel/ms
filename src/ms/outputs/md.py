@@ -5,9 +5,17 @@ from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 
-from ms.chapters import Chapter, count_words, load, page_estimate
+from ms.chapters import Chapter, count_words, load, page_estimate, span
 from ms.config import output_path
 from ms.outputs.common import report
+
+
+def placeholder_md(ch: Chapter) -> str:
+    return (
+        f"<!-- chapter {span(ch)}: MISSING -->\n"
+        f"# {ch['label']}\n\n"
+        f"*[{ch['label']} not written yet]*"
+    )
 
 
 def title_block(args: Namespace, chapters: Sequence[Chapter]) -> str:
@@ -23,7 +31,11 @@ def title_block(args: Namespace, chapters: Sequence[Chapter]) -> str:
 def build_markdown(chapters: Sequence[Chapter], header: str = "") -> str:
     parts = [header] if header else []
     for ch in chapters:
-        parts.append(f"<!-- chapter {ch['num']}: {ch['path'].name} -->\n{ch['text']}")
+        path = ch["path"]
+        if ch["missing"] or path is None:
+            parts.append(placeholder_md(ch))
+        else:
+            parts.append(f"<!-- chapter {ch['num']}: {path.name} -->\n{ch['text']}")
     return "\n\n\n".join(parts) + "\n"
 
 
