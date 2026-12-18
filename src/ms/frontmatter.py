@@ -1,10 +1,10 @@
 """Optional YAML frontmatter at the top of a chapter file.
 
     ---
-    summary: Mara boards the night train and meets the stranger.
-    pov: Mara
+    summary: Ines finds the lighthouse key and the first locked door.
+    pov: Ines
     ---
-    # The Train
+    # The Lighthouse
 
 Only a `---` block on the very first line counts, and only if it parses as a YAML mapping, so
 a chapter that opens with a scene break is left alone. Everything but the body is ignored by

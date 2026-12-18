@@ -43,7 +43,7 @@ ms --help
 Chapters are named `1-foo.md`, `2-bar.md`, ... The number is only for ordering, and may have
 gaps; each run of missing numbers becomes one placeholder ("Chapter 3–8", skipped in the
 docx). Counting starts at 1. Two files with the same number are an error. A chapter's heading is whatever its
-`# ` line says, with inline markdown allowed: `# The Train`, `# 3`, `# Chapter Three`. A
+`# ` line says, with inline markdown allowed: `# The Lighthouse`, `# 3`, `# Chapter Three`. A
 chapter with no `# ` line is unnamed: no heading in any output, but it still starts a new page
 or section. Contents lists and the stats table call it "Chapter N". There is deliberately no
 chapter-number formatting: write the heading you want.
@@ -52,10 +52,10 @@ A chapter file may start with YAML frontmatter, on the very first line:
 
 ```markdown
 ---
-summary: Mara boards the night train and meets the stranger.
-pov: Mara
+summary: Ines finds the lighthouse key and the first locked door.
+pov: Ines
 ---
-# The Train
+# The Lighthouse
 ```
 
 Nothing in it reaches the outputs or the word counts. The outline output (`ms build outline`)
