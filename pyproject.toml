@@ -23,7 +23,6 @@ dependencies = ["markdown", "python-docx", "pyyaml", "rich"]
 [project.urls]
 Homepage = "https://github.com/daturkel/ms"
 Repository = "https://github.com/daturkel/ms"
-Changelog = "https://github.com/daturkel/ms/blob/main/CHANGELOG.md"
 
 [project.scripts]
 ms = "ms.cli:main"
@@ -37,7 +36,6 @@ packages = ["src/ms"]  # the module is `ms`, whatever the PyPI name is
 
 [dependency-groups]
 dev = [
-    "invoke==3.0.3",
     "pre-commit>=4.7.0",
     "pytest",
     "ruff>=0.17.7",

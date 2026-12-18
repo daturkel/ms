@@ -145,19 +145,17 @@ CI (`.github/workflows/ci.yml`) runs the same checks on Python 3.11 to 3.15.
 
 ### Releasing
 
-User-facing changes add an entry under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md)
-([Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format). To release, on a clean `main`:
+On a clean `main`, bump the version, then publish a GitHub Release whose tag is that version:
 
 ```sh
-uv run invoke bump patch        # or minor, major, or an exact version such as 0.1.0
+uv version --bump patch         # or minor, major; or `uv version 0.2.0` for an exact version
+git commit -am "bump to $(uv version --short)" && git push
+gh release create "$(uv version --short)" --generate-notes
 ```
 
-That bumps the version in `pyproject.toml` and `uv.lock`, moves the Unreleased entries under
-the new version, commits, and pushes the commit and a tag named after the version. Then publish
-a GitHub Release on that tag, with that version's changelog section as its body. Publishing the
-release runs `.github/workflows/release.yml`, which builds the package, smoke-tests the wheel
-and the sdist (`tests/smoke_test.py`) and uploads them to PyPI via trusted publishing.
-`uv run invoke bump patch --dry-run` shows what would happen.
+Publishing the release runs `.github/workflows/release.yml`, which builds the package,
+smoke-tests the wheel and the sdist (`tests/smoke_test.py`) and uploads them to PyPI via
+trusted publishing.
 
 ## License
 
