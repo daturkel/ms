@@ -27,10 +27,8 @@ author = ""
 # template  = "chapters"    # chapters | scroll | book, or a path to your own template
 # out       = "build"        # output directory
 # name      = ""             # base name of the output files; default: slug of the title
-# outputs   = ["md", "html", "stats"]   # what a bare `ms build` makes (also: docx)
+# outputs   = ["md", "html", "stats"]   # what a bare `ms build` makes (also: outline, docx)
 # snapshots = "snapshots"    # snapshot zips go here
-# start     = 1              # first chapter number to expect
-# pad_to    = 12             # expect chapters up to this number even if unwritten
 
 # Manuscript (.docx) title page and running header:
 # address     = ["123 Main St", "City, ST 12345"]

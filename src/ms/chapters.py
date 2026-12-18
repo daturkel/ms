@@ -4,8 +4,11 @@ import re
 from argparse import Namespace
 from collections.abc import Sequence
 from pathlib import Path
-from typing import TypedDict
+from typing import Any, TypedDict
 
+import yaml
+
+from ms.frontmatter import split_frontmatter
 from ms.ui import BuildError, warn
 
 CHAPTER_RE = re.compile(r"^(\d+)-(.+)\.md$")
@@ -25,58 +28,86 @@ WORDS_PER_PAGE = 250
 
 
 class Chapter(TypedDict):
-    """One chapter, or the placeholder for a missing number (`missing` is True, `path` None)."""
+    """One chapter, or the placeholder for a run of missing numbers (`missing` is True, `path`
+    None). `num` is the number in the filename; `last` is the end of a missing run (else `num`)."""
 
     num: int
+    last: int
     path: Path | None
-    text: str
+    text: str  # the body: no frontmatter, no surrounding blank lines
     title: str | None  # the `# Heading`; None if the chapter is deliberately unnamed
     label: str  # for navigation and tables: the title, else "Chapter N"
+    summary: str | None  # `summary` from the frontmatter, if any
+    meta: dict[str, Any]  # all the frontmatter
+    line_offset: int  # lines in the file above `text`, to report real line numbers
     missing: bool
 
 
-def load_chapters(chapters_dir: Path, start: int, pad_to: int | None) -> list[Chapter]:
-    """Return a list of dicts, one per chapter number from `start` to the max,
-    including placeholders for missing numbers."""
-    found: dict[int, Chapter] = {}
-    for p in sorted(chapters_dir.glob("*.md")):
+def span(ch: Chapter) -> str:
+    """The chapter's number as shown to readers: "4", or "3–8" for a run of missing chapters."""
+    return str(ch["num"]) if ch["num"] == ch["last"] else f"{ch['num']}–{ch['last']}"
+
+
+def placeholder(first: int, last: int) -> Chapter:
+    return {
+        "num": first,
+        "last": last,
+        "path": None,
+        "text": "",
+        "title": None,
+        "label": f"Chapter {first}" if first == last else f"Chapter {first}–{last}",
+        "summary": None,
+        "meta": {},
+        "line_offset": 0,
+        "missing": True,
+    }
+
+
+def load_chapters(chapters_dir: Path) -> list[Chapter]:
+    """Return the chapters in number order, counting from 1. Each run of missing numbers becomes
+    one placeholder (`missing` True), so chapters 1, 2 and 9 give 1, 2 and "3–8", then 9."""
+    found: dict[int, Path] = {}
+    for p in chapters_dir.glob("*.md"):
         m = CHAPTER_RE.match(p.name)
         if not m:
             continue
         n = int(m.group(1))
         if n in found:
-            first = found[n]["path"]
-            raise BuildError(
-                f"chapter {n} appears twice: {first.name if first else '?'} and {p.name}"
-            )
-        text = p.read_text(encoding="utf-8")
+            first, second = sorted([found[n].name, p.name])
+            raise BuildError(f"two chapters are numbered {n}: {first} and {second}")
+        found[n] = p
+
+    if not found:
+        raise BuildError(f"no chapter files like 1-name.md in {chapters_dir}")
+
+    chapters: list[Chapter] = []
+    expected = 1
+    for n in sorted(found):
+        if n > expected:
+            chapters.append(placeholder(expected, n - 1))
+        expected = n + 1
+        p = found[n]
+        try:
+            head, body, meta = split_frontmatter(p.read_text(encoding="utf-8"))
+        except yaml.YAMLError as e:
+            raise BuildError(f"{p.name}: bad frontmatter: {e}") from e
+        text = body.strip("\n")
         h1 = H1_RE.search(text)
         # no `# Heading` line means the chapter is deliberately unnamed
         title = h1.group(1) if h1 else None
-        found[n] = {
-            "num": n,
-            "path": p,
-            "text": text.strip("\n"),
-            "title": title,
-            "label": title or f"Chapter {n}",  # for navigation and tables, never the book text
-            "missing": False,
-        }
-
-    if not found and not pad_to:
-        raise BuildError(f"no chapter files like 1-name.md in {chapters_dir}")
-
-    last = max(max(found, default=0), pad_to or 0)
-    chapters: list[Chapter] = []
-    for n in range(start, last + 1):
+        summary = " ".join(str(meta.get("summary") or "").split())
         chapters.append(
-            found.get(n)
-            or {
+            {
                 "num": n,
-                "path": None,
-                "text": "",
-                "title": None,
-                "label": f"Chapter {n}",
-                "missing": True,
+                "last": n,
+                "path": p,
+                "text": text,
+                "title": title,
+                "label": title or f"Chapter {n}",  # for navigation and tables only
+                "summary": summary or None,
+                "meta": meta,
+                "line_offset": head.count("\n") + len(body) - len(body.lstrip("\n")),
+                "missing": False,
             }
         )
     check_chapters(chapters)
@@ -85,7 +116,7 @@ def load_chapters(chapters_dir: Path, start: int, pad_to: int | None) -> list[Ch
 
 def load(args: Namespace, root: Path) -> list[Chapter]:
     """Load the chapters named by the resolved options."""
-    return load_chapters(root / args.chapters, args.start, args.pad_to)
+    return load_chapters(root / args.chapters)
 
 
 def prose_lines(text: str) -> str:
@@ -124,8 +155,9 @@ def check_chapters(chapters: Sequence[Chapter]):
             if HR_RE.match(lines[i]) and lines[i - 1].strip() and not HR_RE.match(lines[i - 1]):
                 chapter_warn(
                     ch,
-                    f"line {i + 1} is a scene break directly under text; add a blank line above it "
-                    "or markdown will turn the previous line into a heading",
+                    f"line {ch['line_offset'] + i + 1} is a scene break directly under text; "
+                    "add a blank line above it or markdown will turn the previous line into a "
+                    "heading",
                 )
         doubles = len(re.findall(r"\S {2,}\S", body))
         if doubles:

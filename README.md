@@ -5,6 +5,8 @@ Compile a folder of numbered markdown chapters into:
 - `build/<name>.md`: one markdown file with a title block
 - `build/<name>.html`: the HTML book, in one of three layouts (see Templates)
 - `build/<name>-stats.md`: per-chapter and total word and page counts
+- `build/<name>-outline.md`: chapters in order with title, file and summary (not built by
+  default; add `"outline"` to `outputs` in `ms.toml`, or run `ms build outline`)
 - `build/<name>.docx`: a standard-format manuscript (Times 12pt, double-spaced, title page, running header)
 
 `<name>` is `name` from `ms.toml`, or a slug of the title ("My Book" -> `my-book`).
@@ -26,6 +28,7 @@ ms init                 # writes ms.toml and chapters/1-first-chapter.md
 
 ms build                # the default outputs: md html stats
 ms build docx           # just the manuscript
+ms build outline        # chapters in order with title, file and summary
 ms build html docx      # any combination
 ms build all            # every output
 
@@ -38,11 +41,26 @@ ms --help
 ```
 
 Chapters are named `1-foo.md`, `2-bar.md`, ... The number is only for ordering, and may have
-gaps; gaps become placeholders (skipped in the docx). A chapter's heading is whatever its
-`# ` line says, with inline markdown allowed: `# The Train`, `# 3`, `# Chapter Three`. A
+gaps; each run of missing numbers becomes one placeholder ("Chapter 3–8", skipped in the
+docx). Counting starts at 1. Two files with the same number are an error. A chapter's heading is whatever its
+`# ` line says, with inline markdown allowed: `# The Lighthouse`, `# 3`, `# Chapter Three`. A
 chapter with no `# ` line is unnamed: no heading in any output, but it still starts a new page
 or section. Contents lists and the stats table call it "Chapter N". There is deliberately no
 chapter-number formatting: write the heading you want.
+
+A chapter file may start with YAML frontmatter, on the very first line:
+
+```markdown
+---
+summary: Ines finds the lighthouse key and the first locked door.
+pov: Ines
+---
+# The Lighthouse
+```
+
+Nothing in it reaches the outputs or the word counts. The outline output (`ms build outline`)
+lists each chapter's title, file and `summary` (the opening sentence, in italics, if there isn't
+one); other keys are yours to use. `ms lint --fix` leaves the frontmatter alone.
 
 Scene breaks are `---`, `***` or `* * *` on their own line, with a blank line above.
 
@@ -50,7 +68,7 @@ Scene breaks are `---`, `***` or `* * *` on their own line, with a blank line ab
 
 Settings live in `ms.toml`: title, author, `out` (output directory), `outputs` (what a
 bare `ms build` makes), and contact details for the manuscript title page. Command-line
-flags such as `--out`, `--chapters`, `--start` and `--pad-to` override it.
+flags such as `--out` and `--chapters` override it.
 `template` picks the HTML layout (see below). `ms watch` also watches `ms.toml` and re-reads it
 on every rebuild; restart it if you change `title`, `name` or `out`, since the preview server
 keeps serving the file name it started with.

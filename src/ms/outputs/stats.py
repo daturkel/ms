@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 
-from ms.chapters import WORDS_PER_PAGE, Chapter, count_words, load
+from ms.chapters import WORDS_PER_PAGE, Chapter, count_words, load, span
 from ms.config import output_path
 from ms.outputs.common import report
 
@@ -20,7 +20,7 @@ def build_stats(args: Namespace, chapters: Sequence[Chapter]) -> str:
     total = 0
     for ch in chapters:
         if ch["missing"]:
-            rows.append(f"| {ch['num']} | *not written* | – | – |")
+            rows.append(f"| {span(ch)} | *not written* | – | – |")
             continue
         words = count_words([ch])
         total += words

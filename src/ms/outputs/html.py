@@ -46,7 +46,7 @@ def cmd_html(args: Namespace, root: Path):
         if ch["title"] is None and not ch["missing"]:
             cls += " unnamed"
         if ch["missing"]:
-            body = f'<h1>Chapter {ch["num"]}</h1><p class="placeholder">Not written yet.</p>'
+            body = f'<h1>{ch["label"]}</h1><p class="placeholder">Not written yet.</p>'
         else:
             md.reset()
             body = md.convert(ch["text"])

@@ -2,7 +2,7 @@
 
 Usage: ms <command> [options]
 
-  ms build [OUTPUT...]   write outputs: md, html, stats, docx (or `all`),
+  ms build [OUTPUT...]   write outputs: md, html, stats, outline, docx (or `all`),
                          named after the book: <name>.md, <name>.html, ...
                          With none given, builds the `outputs` list from ms.toml
                          (default: md html stats).
@@ -15,8 +15,10 @@ Usage: ms <command> [options]
   ms init                scaffold ms.toml and chapters/ in the current directory
 
 Chapter files are named like 1-foo.md, 2-bar.md, 4-baz.md. Numbers may be
-missing; gaps become placeholder chapters in the output. Source files are only
-ever modified by `ms lint --fix`.
+missing; each run of gaps becomes one placeholder chapter ("Chapter 5–8"). A chapter
+may start with a `---` YAML frontmatter block; `summary:` is shown in the outline output
+and nothing in it reaches the outputs. Source files are only ever modified by
+`ms lint --fix`.
 
 Run `ms <command>` from the book's directory (or pass --root). Options live in
 ms.toml; command-line flags override it.
@@ -47,16 +49,9 @@ def main():
     # every option below falls back to ms.toml, then to the built-in default
     ap.add_argument("--chapters", help="chapters subdirectory")
     ap.add_argument("--out", help="output directory (default: build)")
-    ap.add_argument("--start", type=int, help="first chapter number to expect")
-    ap.add_argument(
-        "--pad-to",
-        dest="pad_to",
-        type=int,
-        help="expect chapters up to this number even if the last ones don't exist yet",
-    )
     sub = ap.add_subparsers(dest="cmd", metavar="<command>")
 
-    outputs_help = "outputs to make: md, html, stats, docx, or all"
+    outputs_help = "outputs to make: md, html, stats, outline, docx, or all"
 
     p = sub.add_parser("build", help="write outputs (default: md html stats)")
     p.add_argument("targets", nargs="*", metavar="output", help=outputs_help)

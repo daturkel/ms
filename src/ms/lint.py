@@ -6,6 +6,7 @@ from pathlib import Path
 from rich.text import Text
 
 from ms.chapters import Chapter, load
+from ms.frontmatter import split_frontmatter
 from ms.project import cmd_snapshot
 from ms.quotes import fix_quotes
 from ms.ui import console, has_warnings, note, ok, reset_warnings
@@ -19,10 +20,11 @@ def cmd_lint(args: Namespace, root: Path) -> int:
     changes: list[tuple[Chapter, Path, str, int]] = []  # chapter, its file, fixed text, count
     for ch, path in files:
         raw = path.read_text(encoding="utf-8")
-        fixed = fix_quotes(raw)
-        if fixed != raw:
-            n = sum(1 for a, b in zip(raw, fixed, strict=True) if a != b)
-            changes.append((ch, path, fixed, n))
+        head, body, _ = split_frontmatter(raw)  # never touch the YAML: curly quotes would break it
+        fixed_body = fix_quotes(body)
+        if fixed_body != body:
+            n = sum(1 for a, b in zip(body, fixed_body, strict=True) if a != b)
+            changes.append((ch, path, head + fixed_body, n))
     if not changes:
         ok("no straight quotes found")
         return 1 if problems else 0

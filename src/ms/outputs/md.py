@@ -5,16 +5,16 @@ from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 
-from ms.chapters import Chapter, count_words, load, page_estimate
+from ms.chapters import Chapter, count_words, load, page_estimate, span
 from ms.config import output_path
 from ms.outputs.common import report
 
 
 def placeholder_md(ch: Chapter) -> str:
     return (
-        f"<!-- chapter {ch['num']}: MISSING -->\n"
-        f"# Chapter {ch['num']}\n\n"
-        f"*[Chapter {ch['num']} not written yet]*"
+        f"<!-- chapter {span(ch)}: MISSING -->\n"
+        f"# {ch['label']}\n\n"
+        f"*[{ch['label']} not written yet]*"
     )
 
 
