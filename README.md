@@ -1,5 +1,7 @@
 # ms
 
+[![PyPI - Version](https://img.shields.io/pypi/v/ms-manuscript?color=yellow)](https://pypi.org/project/ms-manuscript/)
+
 Compile a folder of numbered markdown chapters into:
 
 - `build/<name>.md`: one markdown file with a title block
