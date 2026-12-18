@@ -51,4 +51,4 @@ A chapter with no summary shows its opening sentence in italics, a chapter with 
 ## 5–8. *not written*
 ```
 
-The file is regenerated on every build, so it is a view of your book, not a place to change it. To change a summary, edit the chapter’s frontmatter, and to reorder the book, rename the files.
+The file opens with an italic note saying that it is generated and that edits will be overwritten. It is a view of your book, not a place to change it. To change a summary, edit the chapter’s frontmatter, and to reorder the book, rename the files.
