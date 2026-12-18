@@ -77,24 +77,33 @@ def parse_blocks(text: str) -> list[tuple[str, str, int | None]]:
     return blocks
 
 
-INLINE_RE = re.compile(r"(\*\*[^*]+\*\*|\*[^*]+\*)")
+# Inline emphasis, as markdown reads it: *italic*, **bold**, _italic_ and __bold__. The underscore
+# forms only count at word edges, so snake_case_names are left alone.
+UNDERSCORED = r"[^_\s](?:[^_]*[^_\s])?"
+INLINE_RE = re.compile(
+    r"\*\*(?P<bold>[^*]+)\*\*"
+    rf"|(?<!\w)__(?P<bold_u>{UNDERSCORED})__(?!\w)"
+    r"|\*(?P<italic>[^*]+)\*"
+    rf"|(?<!\w)_(?P<italic_u>{UNDERSCORED})_(?!\w)"
+)
 
 
 def add_inline(par: "Paragraph", text: str, bold: bool = False):
-    """Add text to a paragraph, honouring *italic* and **bold**."""
-    for part in INLINE_RE.split(smarten(text)):
-        if not part:
-            continue
-        if part.startswith("**") and part.endswith("**") and len(part) > 4:
-            run = par.add_run(part[2:-2])
-            run.bold = True
-        elif part.startswith("*") and part.endswith("*") and len(part) > 2:
-            run = par.add_run(part[1:-1])
+    """Add text to a paragraph, honouring *italic* and **bold** (or the underscore forms)."""
+    text = smarten(text)
+    pos = 0
+    for m in INLINE_RE.finditer(text):
+        if m.start() > pos:
+            par.add_run(text[pos : m.start()]).bold = bold or None
+        if m.group("bold") or m.group("bold_u"):
+            par.add_run(m.group("bold") or m.group("bold_u")).bold = True
+        else:
+            run = par.add_run(m.group("italic") or m.group("italic_u"))
             run.italic = True
             run.bold = bold or None
-        else:
-            run = par.add_run(part)
-            run.bold = bold or None
+        pos = m.end()
+    if pos < len(text):
+        par.add_run(text[pos:]).bold = bold or None
 
 
 def _style_font(style: "ParagraphStyle", size: float = 12, bold: bool | None = None):

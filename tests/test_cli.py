@@ -362,3 +362,29 @@ def test_outputs_print_twelve_hour_build_times(tmp_path: Path):
     stamp = re.compile(r"Compiled \d{4}-\d\d-\d\d (?:1[0-2]|[1-9]):\d\d [AP]M")
     for name in ("t.md", "t-stats.md", "t.html"):
         assert stamp.search((tmp_path / "build" / name).read_text(encoding="utf-8")), name
+
+
+def test_underscore_emphasis_and_dashes_agree_between_html_and_docx(tmp_path: Path):
+    from docx import Document
+
+    write_book(tmp_path)
+    (tmp_path / "chapters" / "2-two.md").write_text(
+        "# Two\n\nAn _underscore_ and *star* italic, __strong__ and **bold**, "
+        "a snake_case_name, a--dash and a---long one.\n",
+        encoding="utf-8",
+    )
+    run(tmp_path, "build", "html", "docx")
+    doc = Document(str(tmp_path / "build" / "t.docx"))
+    para = next(p for p in doc.paragraphs if p.text.startswith("An underscore"))
+    assert para.text == (
+        "An underscore and star italic, strong and bold, a snake_case_name, a—dash and a—long one."
+    )
+    assert [(r.text, r.italic, r.bold) for r in para.runs if r.italic or r.bold] == [
+        ("underscore", True, None),
+        ("star", True, None),
+        ("strong", None, True),
+        ("bold", None, True),
+    ]
+    page = (tmp_path / "build" / "t.html").read_text(encoding="utf-8")
+    assert "a—dash and a—long one" in page or "a&mdash;dash and a&mdash;long one" in page
+    assert "&ndash;" not in page and "–" not in page
