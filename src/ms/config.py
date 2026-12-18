@@ -20,8 +20,6 @@ DEFAULTS: dict[str, Any] = {
     "snapshots": "snapshots",
     "outputs": ["md", "html", "stats"],  # what a bare `ms build` produces
     "template": "chapters",  # chapters | scroll | book, or a path to your own HTML template
-    "start": 1,
-    "pad_to": None,
     "name": "",  # base name of every output file; default: slug of the title
     # manuscript export
     "byline": "",  # name on the title page byline; defaults to author (set for a pen name)

@@ -30,6 +30,7 @@ ms build html docx      # any combination
 ms build all            # every output
 
 ms watch                # build the HTML, serve it, rebuild + reload on every change
+ms outline              # chapters in order: title, file, summary (read-only)
 ms lint                 # report problems; exits 1 if any (good for scripts)
 ms lint --fix           # curl straight quotes in the chapters (snapshots first)
 ms snapshot             # timestamped zip of the project source
@@ -37,12 +38,27 @@ ms clean                # delete the output directory
 ms --help
 ```
 
-Chapters are named `1-foo.md`, `2-bar.md`, ... The number is only for ordering, and may have
-gaps; gaps become placeholders (skipped in the docx). A chapter's heading is whatever its
+Chapters are named `1-foo.md`, `2-bar.md`, ... The number is only for ordering: gaps are fine
+(`10-`, `20-`, `30-` leaves room to insert `15-`), and "Chapter N" labels count position, not
+the number in the filename. Two files with the same number are an error. A chapter's heading is whatever its
 `# ` line says, with inline markdown allowed: `# The Train`, `# 3`, `# Chapter Three`. A
 chapter with no `# ` line is unnamed: no heading in any output, but it still starts a new page
 or section. Contents lists and the stats table call it "Chapter N". There is deliberately no
 chapter-number formatting: write the heading you want.
+
+A chapter file may start with YAML frontmatter, on the very first line:
+
+```markdown
+---
+summary: Mara boards the night train and meets the stranger.
+pov: Mara
+---
+# The Train
+```
+
+Nothing in it reaches the outputs or the word counts. `ms outline` prints each chapter's
+title, file and `summary` (the opening sentence, in italics, if there isn't one); other keys are
+yours to use. `ms lint --fix` leaves the frontmatter alone.
 
 Scene breaks are `---`, `***` or `* * *` on their own line, with a blank line above.
 
@@ -50,7 +66,7 @@ Scene breaks are `---`, `***` or `* * *` on their own line, with a blank line ab
 
 Settings live in `ms.toml`: title, author, `out` (output directory), `outputs` (what a
 bare `ms build` makes), and contact details for the manuscript title page. Command-line
-flags such as `--out`, `--chapters`, `--start` and `--pad-to` override it.
+flags such as `--out` and `--chapters` override it.
 `template` picks the HTML layout (see below). `ms watch` also watches `ms.toml` and re-reads it
 on every rebuild; restart it if you change `title`, `name` or `out`, since the preview server
 keeps serving the file name it started with.

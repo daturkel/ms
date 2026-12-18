@@ -10,14 +10,6 @@ from ms.config import output_path
 from ms.outputs.common import report
 
 
-def placeholder_md(ch: Chapter) -> str:
-    return (
-        f"<!-- chapter {ch['num']}: MISSING -->\n"
-        f"# Chapter {ch['num']}\n\n"
-        f"*[Chapter {ch['num']} not written yet]*"
-    )
-
-
 def title_block(args: Namespace, chapters: Sequence[Chapter]) -> str:
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
     lines = [f"# {args.title}"]
@@ -31,11 +23,7 @@ def title_block(args: Namespace, chapters: Sequence[Chapter]) -> str:
 def build_markdown(chapters: Sequence[Chapter], header: str = "") -> str:
     parts = [header] if header else []
     for ch in chapters:
-        path = ch["path"]
-        if ch["missing"] or path is None:
-            parts.append(placeholder_md(ch))
-        else:
-            parts.append(f"<!-- chapter {ch['num']}: {path.name} -->\n{ch['text']}")
+        parts.append(f"<!-- chapter {ch['num']}: {ch['path'].name} -->\n{ch['text']}")
     return "\n\n\n".join(parts) + "\n"
 
 

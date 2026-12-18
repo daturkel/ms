@@ -10,13 +10,17 @@ Usage: ms <command> [options]
                          with live reload (default output: html).
   ms lint [--fix]        report straight quotes and other problems; exits 1 if any.
                          --fix curls quotes in the chapter files (snapshots first).
+  ms outline             list the chapters in order with title, file and summary
+                         (the `summary:` frontmatter, else the opening sentence).
   ms snapshot            zip the current project state into snapshots/
   ms clean               delete the output directory
   ms init                scaffold ms.toml and chapters/ in the current directory
 
-Chapter files are named like 1-foo.md, 2-bar.md, 4-baz.md. Numbers may be
-missing; gaps become placeholder chapters in the output. Source files are only
-ever modified by `ms lint --fix`.
+Chapter files are named like 1-foo.md, 2-bar.md, 40-baz.md. The numbers only
+set the order, so leave gaps (10, 20, 30) to insert chapters later. A chapter
+may start with a `---` YAML frontmatter block; `summary:` is shown by `ms outline`
+and nothing in it reaches the outputs. Source files are only ever modified by
+`ms lint --fix`.
 
 Run `ms <command>` from the book's directory (or pass --root). Options live in
 ms.toml; command-line flags override it.
@@ -29,6 +33,7 @@ from pathlib import Path
 
 from ms.config import resolve
 from ms.lint import cmd_lint
+from ms.outline import cmd_outline
 from ms.outputs import cmd_build
 from ms.project import cmd_clean, cmd_init, cmd_snapshot
 from ms.serve import cmd_watch
@@ -47,13 +52,6 @@ def main():
     # every option below falls back to ms.toml, then to the built-in default
     ap.add_argument("--chapters", help="chapters subdirectory")
     ap.add_argument("--out", help="output directory (default: build)")
-    ap.add_argument("--start", type=int, help="first chapter number to expect")
-    ap.add_argument(
-        "--pad-to",
-        dest="pad_to",
-        type=int,
-        help="expect chapters up to this number even if the last ones don't exist yet",
-    )
     sub = ap.add_subparsers(dest="cmd", metavar="<command>")
 
     outputs_help = "outputs to make: md, html, stats, docx, or all"
@@ -80,6 +78,9 @@ def main():
         "--fix", action="store_true", help="curl quotes in the chapter files (snapshots first)"
     )
     p.set_defaults(fn=cmd_lint)
+
+    p = sub.add_parser("outline", help="chapters in order with title, file and summary")
+    p.set_defaults(fn=cmd_outline)
 
     p = sub.add_parser("snapshot", help="timestamped zip of the project source")
     p.set_defaults(fn=cmd_snapshot)

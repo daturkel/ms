@@ -19,9 +19,6 @@ def build_stats(args: Namespace, chapters: Sequence[Chapter]) -> str:
     rows = ["| Ch | Title | Words | Pages |", "|---:|:------|------:|------:|"]
     total = 0
     for ch in chapters:
-        if ch["missing"]:
-            rows.append(f"| {ch['num']} | *not written* | – | – |")
-            continue
         words = count_words([ch])
         total += words
         title = ch["label"].replace("|", "\\|")

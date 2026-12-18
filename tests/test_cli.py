@@ -6,15 +6,15 @@ from conftest import names, run, write_book
 from docx.document import Document as DocxDocument
 
 
-def test_build_outputs_and_gap_placeholder(tmp_path: Path):
-    write_book(tmp_path)
+def test_build_outputs_and_gaps_are_just_order(tmp_path: Path):
+    write_book(tmp_path)  # files 1 and 3: the gap is not a chapter
     run(tmp_path, "build")
     out = tmp_path / "build"
     assert {"t.md", "t.html", "t-stats.md"} <= {p.name for p in out.iterdir()}
-    assert "Chapter 2" in (out / "t.md").read_text(encoding="utf-8")  # placeholder
+    assert "chapter 2: 3-three.md" in (out / "t.md").read_text(encoding="utf-8")
     assert "<em>Three</em>" in (out / "t.html").read_text(encoding="utf-8")
     stats = (out / "t-stats.md").read_text(encoding="utf-8")
-    assert "*not written*" in stats and "| | **Total** | **7** |" in stats
+    assert "| 2 | *Three* |" in stats and "| | **Total** | **7** |" in stats
 
 
 def test_mixed_quote_warning_printed_once_per_build(
@@ -155,7 +155,7 @@ def test_custom_template_path(tmp_path: Path):
     (tmp_path / "ms.toml").write_text('title = "T"\ntemplate = "mine.html"\n', encoding="utf-8")
     run(tmp_path, "build", "html")
     page = (tmp_path / "build" / "t.html").read_text(encoding="utf-8")
-    assert page.startswith("<h1>T</h1>") and 'id="ch3"' in page
+    assert page.startswith("<h1>T</h1>") and 'id="ch2"' in page
 
 
 def test_unknown_template_error_names_the_bundled_ones(
@@ -217,3 +217,73 @@ def test_version_flag(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
         run(tmp_path, "--version")
     assert exc.value.code == 0
     assert capsys.readouterr().out.startswith("ms ")
+
+
+def write_frontmatter_book(tmp_path: Path):
+    write_book(tmp_path)
+    (tmp_path / "chapters" / "2-two.md").write_text(
+        '---\nsummary: "She boards the train."\npov: Mara\n# a yaml comment, not a title\n---\n'
+        "# Two\n\nBody of two.\n",
+        encoding="utf-8",
+    )
+
+
+def test_frontmatter_stays_out_of_every_output(tmp_path: Path):
+    write_frontmatter_book(tmp_path)
+    run(tmp_path, "build", "all")
+    out = tmp_path / "build"
+    for name in ("t.md", "t.html", "t-stats.md"):
+        text = (out / name).read_text(encoding="utf-8")
+        assert "boards the train" not in text and "pov" not in text and "yaml comment" not in text
+    assert "| 2 | Two |" in (out / "t-stats.md").read_text(encoding="utf-8")
+
+
+def test_leading_scene_break_is_not_frontmatter(tmp_path: Path):
+    write_book(tmp_path)
+    (tmp_path / "chapters" / "2-two.md").write_text(
+        "---\n\nHe left at dawn.\n\n---\n\nLater.\n", encoding="utf-8"
+    )
+    run(tmp_path, "build", "md")
+    assert "He left at dawn." in (tmp_path / "build" / "t.md").read_text(encoding="utf-8")
+
+
+def test_bad_frontmatter_is_reported(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    write_book(tmp_path)
+    (tmp_path / "chapters" / "2-two.md").write_text("---\nsummary: [oops\n---\nText.\n")
+    with pytest.raises(SystemExit):
+        run(tmp_path, "build", "md")
+    assert "2-two.md: bad frontmatter" in capsys.readouterr().err
+
+
+def test_lint_fix_leaves_frontmatter_alone(tmp_path: Path):
+    write_frontmatter_book(tmp_path)
+    path = tmp_path / "chapters" / "2-two.md"
+    path.write_text(path.read_text(encoding="utf-8") + '\n"Quoted," she said.\n', encoding="utf-8")
+    run(tmp_path, "lint", "--fix")
+    fixed = path.read_text(encoding="utf-8")
+    assert fixed.startswith('---\nsummary: "She boards the train."\n')
+    assert "“Quoted,” she said." in fixed
+
+
+def test_outline_lists_in_order_with_summaries(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    write_frontmatter_book(tmp_path)
+    (tmp_path / "chapters" / "4-four.md").write_text(
+        "* * *\n\nIt was late. Very late.\n", encoding="utf-8"
+    )
+    before = {p.name: p.read_bytes() for p in (tmp_path / "chapters").iterdir()}
+    run(tmp_path, "outline")
+    out = capsys.readouterr().out
+    assert out.index("1-one.md") < out.index("2-two.md") < out.index("3-three.md")
+    assert "She boards the train." in out  # frontmatter summary
+    assert "It was late." in out and "Very late" not in out  # opening-sentence fallback
+    assert "(untitled)" in out and "4-four.md" in out
+    assert before == {p.name: p.read_bytes() for p in (tmp_path / "chapters").iterdir()}
+    assert not (tmp_path / "build").exists()  # read-only: no outputs, no snapshots
+
+
+def test_duplicate_numbers_are_an_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    write_book(tmp_path)
+    (tmp_path / "chapters" / "3-again.md").write_text("# Again\n\nText.\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        run(tmp_path, "build", "md")
+    assert "two chapters are numbered 3" in capsys.readouterr().err

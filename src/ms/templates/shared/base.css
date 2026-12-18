@@ -26,8 +26,6 @@ a { color: var(--accent); }
 .titlepage .author { font-size: 1.2rem; color: var(--muted); }
 .titlepage .meta { font: 0.8rem/1.6 system-ui, sans-serif; color: var(--muted); margin-top: 3rem; }
 
-.placeholder { color: var(--muted); font-style: italic; }
-section.missing h1 { color: var(--muted); }
 
 /* justified text only on wide screens, where hyphenation keeps word gaps tolerable */
 @media (min-width: 761px) {

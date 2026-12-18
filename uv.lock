@@ -225,6 +225,7 @@ source = { editable = "." }
 dependencies = [
     { name = "markdown" },
     { name = "python-docx" },
+    { name = "pyyaml" },
     { name = "rich" },
 ]
 
@@ -240,6 +241,7 @@ dev = [
 requires-dist = [
     { name = "markdown" },
     { name = "python-docx" },
+    { name = "pyyaml" },
     { name = "rich" },
 ]
 

@@ -134,10 +134,6 @@ def cmd_docx(args: Namespace, root: Path):
     from docx.shared import Inches, Pt
 
     chapters = load(args, root)
-    skipped = [c["num"] for c in chapters if c["missing"]]
-    if skipped:
-        warn(f"chapters {skipped} are not written; skipped in the manuscript")
-    chapters = [c for c in chapters if not c["missing"]]
 
     byline = args.byline or args.author
     surname = args.surname or (byline.split()[-1] if byline else "")

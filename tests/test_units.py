@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import markdown
 
 from ms import chapters
@@ -25,11 +27,13 @@ def make_chapter(num: int, text: str) -> Chapter:
     label = f"Chapter {num}"
     return {
         "num": num,
-        "path": None,
+        "path": Path(f"{num}-x.md"),
         "text": text,
         "title": label,
         "label": label,
-        "missing": False,
+        "summary": None,
+        "meta": {},
+        "line_offset": 0,
     }
 
 

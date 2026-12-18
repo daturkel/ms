@@ -18,7 +18,7 @@ classifiers = [
     "Programming Language :: Python :: 3.15",
     "Topic :: Text Processing :: Markup :: Markdown",
 ]
-dependencies = ["markdown", "python-docx", "rich"]
+dependencies = ["markdown", "python-docx", "pyyaml", "rich"]
 
 [project.scripts]
 ms = "ms.cli:main"
