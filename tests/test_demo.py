@@ -21,3 +21,12 @@ def test_demo_builds_and_lints_cleanly(tmp_path: Path, capsys: pytest.CaptureFix
     }
     outline = (out / "index-outline.md").read_text(encoding="utf-8")
     assert "Italic summaries" not in outline  # every chapter has a written summary
+
+
+def test_outline_example_in_the_demo_matches_the_real_outline(tmp_path: Path):
+    run(DEMO, "--out", str(tmp_path), "build", "outline")
+    outline = (tmp_path / "index-outline.md").read_text(encoding="utf-8")
+    chapter = (DEMO / "chapters" / "4-summaries-and-the-outline.md").read_text(encoding="utf-8")
+    blocks = [b.split("\n```")[0] for b in chapter.split("```markdown\n")[1:]]
+    example = next(b for b in blocks if b.startswith("## 1. "))
+    assert example.strip() in outline  # update the example in chapter 4 if the outline changes
