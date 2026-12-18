@@ -20,7 +20,8 @@ def test_demo_builds_and_lints_cleanly(tmp_path: Path, capsys: pytest.CaptureFix
         "index-outline.md",
     }
     outline = (out / "index-outline.md").read_text(encoding="utf-8")
-    assert "Italic summaries" not in outline  # every chapter has a written summary
+    entries = outline.split("\n## ")[1:]
+    assert all(not e.rsplit("\n\n", 1)[-1].startswith("*") for e in entries)  # all written
 
 
 def test_outline_example_in_the_demo_matches_the_real_outline(tmp_path: Path):
