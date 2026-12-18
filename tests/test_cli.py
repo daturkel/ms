@@ -298,7 +298,7 @@ def test_outline_output(tmp_path: Path):
     out = tmp_path / "build"
     assert {p.name for p in out.iterdir()} == {"t-outline.md"}
     text = (out / "t-outline.md").read_text(encoding="utf-8")
-    assert text.startswith("# T: outline\n\n## 1. One")
+    assert text.startswith("# T\n\n## 1. One")
     assert "Italic summaries" not in text and "Do not edit" not in text
     assert text.index("1-one.md") < text.index("2-two.md") < text.index("3-three.md")
     assert "She finds the key." in text  # frontmatter summary

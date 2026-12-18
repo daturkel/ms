@@ -43,7 +43,7 @@ def outline_entry(ch: Chapter) -> str:
 
 
 def build_outline(args: Namespace, chapters: Sequence[Chapter]) -> str:
-    parts = [f"# {args.title}: outline", *(outline_entry(ch) for ch in chapters)]
+    parts = [f"# {args.title}", *(outline_entry(ch) for ch in chapters)]
     return "\n\n".join(parts) + "\n"
 
 
