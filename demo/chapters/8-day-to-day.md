@@ -1,0 +1,41 @@
+---
+summary: The commands for daily use, namely watch, lint, snapshot and clean.
+---
+# Day to day
+
+## Watching
+
+```sh
+ms watch
+```
+
+builds the HTML, serves it on a local port and rebuilds and reloads the page whenever a chapter, the template or `ms.toml` changes. It tries port 8000 and uses the next free one if that’s busy. Use `--open` to open the browser for you, `--port` to choose the port and `--interval` to change how often it checks. Change `title`, `name` or `out` and you’ll need to restart it, because the preview server keeps serving the file name it started with. `ms watch` builds only the HTML unless you name other outputs.
+
+## Linting
+
+```sh
+ms lint
+```
+
+reports problems and exits with status 1 if it finds any, so it works in scripts. It looks for:
+
+- a chapter with nothing in it beyond its heading
+- straight and curly quotes mixed in one chapter, or straight quotes in some chapters and curly in others
+- a scene break directly under a line of text
+- double spaces between words
+- straight quotes that could be curled
+
+Quotes and spacing inside code are not counted. `ms lint --fix` curls the straight quotes in your chapter files, leaves frontmatter and code alone, and takes a snapshot first.
+
+## Snapshots and cleaning
+
+```sh
+ms snapshot
+ms clean
+```
+
+`ms snapshot` writes a timestamped zip of the whole project folder into `snapshots/`, leaving out the build output, earlier snapshots and the `.git` folder. `ms lint --fix` takes one by itself before it changes your files, and you can take one whenever you like. `ms clean` deletes the build folder.
+
+## A workflow
+
+The tool works best when writing and building are separate. Write chapters wherever it’s convenient: a phone, a tablet, a synced folder. Sync them to the computer, run `ms watch` to see the whole book come together, and run `ms lint` before sharing. Because nothing but `ms lint --fix` ever modifies your files, there is nothing to conflict with an edit made elsewhere.

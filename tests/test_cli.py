@@ -340,3 +340,17 @@ def test_zero_padded_duplicate_is_an_error(tmp_path: Path, capsys: pytest.Captur
     with pytest.raises(SystemExit):
         run(tmp_path, "build", "md")
     assert "two chapters are numbered 1" in capsys.readouterr().err
+
+
+def test_code_is_not_a_typography_mistake(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    write_book(tmp_path)
+    (tmp_path / "chapters" / "2-two.md").write_text(
+        '# Two\n\nIt’s “curly” prose.\n\n```toml\ntitle = "T"  # two  spaces\n```\n\nUse `"x"`.\n',
+        encoding="utf-8",
+    )
+    (tmp_path / "chapters" / "1-one.md").write_text("# One\n\nCurly “only”.\n", encoding="utf-8")
+    (tmp_path / "chapters" / "3-three.md").write_text(
+        "# Three\n\nCurly “only”.\n", encoding="utf-8"
+    )
+    run(tmp_path, "lint")  # exits 1 if anything is found
+    assert capsys.readouterr().err == ""
