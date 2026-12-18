@@ -54,3 +54,16 @@ def test_inline_html_markdown_and_block_fallback():
     md = markdown.Markdown(extensions=["extra", "smarty"])
     assert html_out.inline_html(md, "The *Italic* Story") == "The <em>Italic</em> Story"
     assert "<ol>" not in html_out.inline_html(md, "1. Foo")
+
+
+def test_clock_is_twelve_hour_without_a_leading_zero():
+    from datetime import datetime
+
+    from ms.ui import clock, timestamp
+
+    assert clock(datetime(2026, 12, 18, 18, 32)) == "6:32 PM"
+    assert clock(datetime(2026, 12, 18, 9, 5)) == "9:05 AM"
+    assert clock(datetime(2026, 12, 18, 0, 7)) == "12:07 AM"
+    assert clock(datetime(2026, 12, 18, 12, 0)) == "12:00 PM"
+    assert clock(datetime(2026, 12, 18, 18, 32, 5), seconds=True) == "6:32:05 PM"
+    assert timestamp(datetime(2026, 12, 18, 18, 32)) == "2026-12-18 6:32 PM"

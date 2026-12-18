@@ -8,6 +8,7 @@ from pathlib import Path
 from ms.chapters import Chapter, count_words, load, page_estimate, span
 from ms.config import output_path
 from ms.outputs.common import report
+from ms.ui import timestamp
 
 
 def placeholder_md(ch: Chapter) -> str:
@@ -19,7 +20,7 @@ def placeholder_md(ch: Chapter) -> str:
 
 
 def title_block(args: Namespace, chapters: Sequence[Chapter]) -> str:
-    stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+    stamp = timestamp(datetime.now())
     lines = [f"# {args.title}"]
     if args.author:
         lines.append(f"*{args.author}*")

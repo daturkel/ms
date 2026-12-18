@@ -8,6 +8,7 @@ from pathlib import Path
 from ms.chapters import WORDS_PER_PAGE, Chapter, count_words, load, span
 from ms.config import output_path
 from ms.outputs.common import report
+from ms.ui import timestamp
 
 
 def build_stats(args: Namespace, chapters: Sequence[Chapter]) -> str:
@@ -27,7 +28,7 @@ def build_stats(args: Namespace, chapters: Sequence[Chapter]) -> str:
         title = ch["label"].replace("|", "\\|")
         rows.append(f"| {ch['num']} | {title} | {words:,} | {pages(words)} |")
     rows.append(f"| | **Total** | **{total:,}** | **{pages(total)}** |")
-    stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+    stamp = timestamp(datetime.now())
     header = (
         f"# {args.title}: stats\n\n"
         f"Compiled {stamp} · pages estimated at {WORDS_PER_PAGE} words per page\n"

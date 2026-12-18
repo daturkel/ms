@@ -13,7 +13,7 @@ from rich.text import Text
 
 from ms.config import output_path, resolve, template_file
 from ms.outputs import build_outputs, pick_outputs
-from ms.ui import BuildError, console, fail, note, reset_warnings
+from ms.ui import BuildError, clock, console, fail, note, reset_warnings
 
 # Injected into the page as it is served (the HTML file on disk stays clean). Polls the
 # server's version endpoint and reloads when the build changes, keeping scroll position.
@@ -134,7 +134,8 @@ def cmd_watch(args: Namespace, root: Path, raw: dict[str, Any]):
                     reset_warnings()
                     console.print(
                         Text.assemble(
-                            (f"[{datetime.now():%H:%M:%S}] ", "dim"), "change detected, rebuilding"
+                            (f"[{clock(datetime.now(), seconds=True)}] ", "dim"),
+                            "change detected, rebuilding",
                         )
                     )
                     build_outputs(a, root, names)

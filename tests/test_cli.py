@@ -354,3 +354,11 @@ def test_code_is_not_a_typography_mistake(tmp_path: Path, capsys: pytest.Capture
     )
     run(tmp_path, "lint")  # exits 1 if anything is found
     assert capsys.readouterr().err == ""
+
+
+def test_outputs_print_twelve_hour_build_times(tmp_path: Path):
+    write_book(tmp_path)
+    run(tmp_path, "build")
+    stamp = re.compile(r"Compiled \d{4}-\d\d-\d\d (?:1[0-2]|[1-9]):\d\d [AP]M")
+    for name in ("t.md", "t-stats.md", "t.html"):
+        assert stamp.search((tmp_path / "build" / name).read_text(encoding="utf-8")), name
