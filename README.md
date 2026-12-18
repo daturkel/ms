@@ -13,11 +13,17 @@ Compile a folder of numbered markdown chapters into:
 
 ## Install
 
-Needs Python 3.11+ and [uv](https://docs.astral.sh/uv/). From a clone of this repo:
+Needs Python 3.11+. The package is called `ms-manuscript` on PyPI; the command is `ms`:
+
+```sh
+uv tool install ms-manuscript     # or: pipx install ms-manuscript
+ms --version
+```
+
+From a clone of this repo, with [uv](https://docs.astral.sh/uv/):
 
 ```sh
 uv tool install .      # puts `ms` on your PATH (add --editable to hack on it)
-ms --version
 ```
 
 ## Use
@@ -136,6 +142,20 @@ parameters, and any return that carries a value (`-> None` is not required). For
 lazily imported libraries, use a `TYPE_CHECKING` import and a quoted annotation.
 
 CI (`.github/workflows/ci.yml`) runs the same checks on Python 3.11 to 3.15.
+
+### Releasing
+
+On a clean `main`, bump the version, then publish a GitHub Release whose tag is that version:
+
+```sh
+uv version --bump patch         # or minor, major; or `uv version 0.2.0` for an exact version
+git commit -am "bump to $(uv version --short)" && git push
+gh release create "$(uv version --short)" --generate-notes
+```
+
+Publishing the release runs `.github/workflows/release.yml`, which builds the package,
+smoke-tests the wheel and the sdist (`tests/smoke_test.py`) and uploads them to PyPI via
+trusted publishing.
 
 ## License
 

@@ -219,7 +219,7 @@ wheels = [
 ]
 
 [[package]]
-name = "ms"
+name = "ms-manuscript"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
