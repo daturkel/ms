@@ -11,7 +11,7 @@ from ms.chapters import count_words, load, page_estimate
 from ms.config import TEMPLATES, output_path, template_file
 from ms.outputs.common import report
 from ms.theme import THEME_BUTTON, shared, vars_css
-from ms.ui import BuildError
+from ms.ui import BuildError, timestamp
 
 if TYPE_CHECKING:  # imported lazily in cmd_html to keep other commands quick to start
     from markdown import Markdown
@@ -62,7 +62,7 @@ def cmd_html(args: Namespace, root: Path):
         "chapters": "\n".join(sections),
         "words": f"{count_words(chapters):,}",
         "pages": str(page_estimate(count_words(chapters))),
-        "built": datetime.now().strftime("%Y-%m-%d %H:%M"),
+        "built": timestamp(datetime.now()),
         # the shared look, so every template (and Typora) styles the book the same way
         "vars_css": vars_css(),
         "base_css": shared("base.css"),
