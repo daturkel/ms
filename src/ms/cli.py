@@ -2,7 +2,7 @@
 
 Usage: ms <command> [options]
 
-  ms build [OUTPUT...]   write outputs: md, html, stats, docx (or `all`),
+  ms build [OUTPUT...]   write outputs: md, html, stats, outline, docx (or `all`),
                          named after the book: <name>.md, <name>.html, ...
                          With none given, builds the `outputs` list from ms.toml
                          (default: md html stats).
@@ -10,15 +10,13 @@ Usage: ms <command> [options]
                          with live reload (default output: html).
   ms lint [--fix]        report straight quotes and other problems; exits 1 if any.
                          --fix curls quotes in the chapter files (snapshots first).
-  ms outline             list the chapters in order with title, file and summary
-                         (the `summary:` frontmatter, else the opening sentence).
   ms snapshot            zip the current project state into snapshots/
   ms clean               delete the output directory
   ms init                scaffold ms.toml and chapters/ in the current directory
 
 Chapter files are named like 1-foo.md, 2-bar.md, 4-baz.md. Numbers may be
 missing; each run of gaps becomes one placeholder chapter ("Chapter 5–8"). A chapter
-may start with a `---` YAML frontmatter block; `summary:` is shown by `ms outline`
+may start with a `---` YAML frontmatter block; `summary:` is shown in the outline output
 and nothing in it reaches the outputs. Source files are only ever modified by
 `ms lint --fix`.
 
@@ -33,7 +31,6 @@ from pathlib import Path
 
 from ms.config import resolve
 from ms.lint import cmd_lint
-from ms.outline import cmd_outline
 from ms.outputs import cmd_build
 from ms.project import cmd_clean, cmd_init, cmd_snapshot
 from ms.serve import cmd_watch
@@ -54,7 +51,7 @@ def main():
     ap.add_argument("--out", help="output directory (default: build)")
     sub = ap.add_subparsers(dest="cmd", metavar="<command>")
 
-    outputs_help = "outputs to make: md, html, stats, docx, or all"
+    outputs_help = "outputs to make: md, html, stats, outline, docx, or all"
 
     p = sub.add_parser("build", help="write outputs (default: md html stats)")
     p.add_argument("targets", nargs="*", metavar="output", help=outputs_help)
@@ -78,9 +75,6 @@ def main():
         "--fix", action="store_true", help="curl quotes in the chapter files (snapshots first)"
     )
     p.set_defaults(fn=cmd_lint)
-
-    p = sub.add_parser("outline", help="chapters in order with title, file and summary")
-    p.set_defaults(fn=cmd_outline)
 
     p = sub.add_parser("snapshot", help="timestamped zip of the project source")
     p.set_defaults(fn=cmd_snapshot)
