@@ -41,11 +41,41 @@ def smarten(s: str) -> str:
     return curl_quotes(s.replace("--", "—"))
 
 
+INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
+
+
+def curl_outside_code(line: str) -> str:
+    """curl_quotes, except inside `inline code`. Code spans are masked with letters so the
+    quotes around them still see the right context, then put back untouched."""
+    spans = [m.span() for m in INLINE_CODE_RE.finditer(line)]
+    if not spans:
+        return curl_quotes(line)
+    masked = list(line)
+    for a, b in spans:
+        masked[a:b] = "x" * (b - a)
+    out = list(curl_quotes("".join(masked)))
+    for a, b in spans:
+        out[a:b] = line[a:b]
+    return "".join(out)
+
+
 def fix_quotes(text: str) -> str:
-    """Curl straight quotes line by line, leaving fenced code blocks alone."""
+    """Curl straight quotes line by line, leaving code (fenced blocks and `inline spans`) alone."""
     out, in_fence = [], False
     for line in text.split("\n"):
         if line.lstrip().startswith("```"):
             in_fence = not in_fence
-        out.append(line if in_fence else curl_quotes(line))
+        out.append(line if in_fence else curl_outside_code(line))
+    return "\n".join(out)
+
+
+def strip_code(text: str) -> str:
+    """The text without fenced code blocks, and with each `inline code` span replaced by the
+    letter x (so the words around it stay apart), for checks on prose only."""
+    out, in_fence = [], False
+    for line in text.split("\n"):
+        if line.lstrip().startswith("```"):
+            in_fence = not in_fence
+        elif not in_fence:
+            out.append(INLINE_CODE_RE.sub("x", line))
     return "\n".join(out)

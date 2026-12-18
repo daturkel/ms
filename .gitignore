@@ -8,3 +8,5 @@ dist/
 /build/
 /snapshots/
 .DS_Store
+/demo/build/
+/demo/snapshots/

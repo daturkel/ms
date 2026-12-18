@@ -9,6 +9,7 @@ from typing import Any, TypedDict
 import yaml
 
 from ms.frontmatter import split_frontmatter
+from ms.quotes import strip_code
 from ms.ui import BuildError, warn
 
 CHAPTER_RE = re.compile(r"^(\d+)-(.+)\.md$")
@@ -140,8 +141,9 @@ def check_chapters(chapters: Sequence[Chapter]):
         body = prose_lines(text)
         if not WORD_RE.search(body):
             chapter_warn(ch, "has no text beyond its heading")
-        straight = len(re.findall(r"[\"']", body))
-        curly = len(re.findall(r"[“”‘’]", body))
+        prose = strip_code(body)  # quotes and spacing inside code are not typography mistakes
+        straight = len(re.findall(r"[\"']", prose))
+        curly = len(re.findall(r"[“”‘’]", prose))
         if straight and curly:
             chapter_warn(
                 ch, f"mixes straight and curly quotes ({straight} straight, {curly} curly)"
@@ -151,7 +153,17 @@ def check_chapters(chapters: Sequence[Chapter]):
         elif curly:
             curly_only.append(ch["num"])
         lines = ch["text"].splitlines()
+        in_fence = [False] * len(lines)  # lines inside a fenced code block, fences included
+        fenced = False
+        for i, line in enumerate(lines):
+            if line.lstrip().startswith("```"):
+                fenced = not fenced
+                in_fence[i] = True
+            else:
+                in_fence[i] = fenced
         for i in range(1, len(lines)):
+            if in_fence[i] or in_fence[i - 1]:
+                continue
             if HR_RE.match(lines[i]) and lines[i - 1].strip() and not HR_RE.match(lines[i - 1]):
                 chapter_warn(
                     ch,
@@ -159,7 +171,7 @@ def check_chapters(chapters: Sequence[Chapter]):
                     "add a blank line above it or markdown will turn the previous line into a "
                     "heading",
                 )
-        doubles = len(re.findall(r"\S {2,}\S", body))
+        doubles = len(re.findall(r"\S {2,}\S", prose))
         if doubles:
             chapter_warn(ch, f"{doubles} double space(s) between words")
     if straight_only and curly_only:

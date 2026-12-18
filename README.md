@@ -11,6 +11,9 @@ Compile a folder of numbered markdown chapters into:
 
 `<name>` is `name` from `ms.toml`, or a slug of the title ("My Book" -> `my-book`).
 
+A longer tour of the tool, built with `ms` itself from [`demo/`](demo), is at
+<https://daturkel.github.io/ms/>.
+
 ## Install
 
 Needs Python 3.11+. The package is called `ms-manuscript` on PyPI; the command is `ms`:
@@ -120,6 +123,7 @@ src/ms/
   serve.py        ms watch: rebuild on change + live-reload preview server
   theme.py        palettes + the shared CSS/JS fragments the templates use
   templates/      chapters.html, scroll.html, book.html; shared/ holds the common CSS and JS
+demo/             the book behind the GitHub Pages site, built with ms (.github/workflows/pages.yml)
 scripts/          build_extras.py (+ typora.css): generates extras/ from the templates
 extras/           generated Typora themes
 tests/            pytest; helpers in conftest.py
