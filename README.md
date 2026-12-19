@@ -113,6 +113,11 @@ Appearance > Open Theme Folder) and pick them from the Themes menu. They are gen
 committed; after changing a template or palette, run `uv run python scripts/build_extras.py`
 (a test fails if they go stale).
 
+Typora 2 (beta) does not read those `.css` files. `extras/typora2/ms-dark/` is a Typora 2 dark
+theme (a folder with a `theme.toml`) from the same palette: copy the folder into Typora's
+Themes folder (Settings > View > Open Folder) and pick it under Settings > View. Paragraphs are
+spaced rather than indented, because Typora 2 themes can't style a paragraph by what precedes it.
+
 ## Layout
 
 ```
@@ -130,7 +135,7 @@ src/ms/
   templates/      chapters.html, scroll.html, book.html; shared/ holds the common CSS and JS
 demo/             the book behind the GitHub Pages site, built with ms (.github/workflows/pages.yml)
 scripts/          build_extras.py (+ typora.css): generates extras/ from the templates
-extras/           generated Typora themes
+extras/           generated Typora themes (typora/ for Typora 1, typora2/ for Typora 2)
 tests/            pytest; helpers in conftest.py
 ```
 
