@@ -115,7 +115,8 @@ committed; after changing a template or palette, run `uv run python scripts/buil
 
 Typora 2 (beta) does not read those `.css` files. `extras/typora2/ms-dark/` is a Typora 2 dark
 theme (a folder with a `theme.toml`) from the same palette: copy the folder into Typora's
-Themes folder (Settings > View > Open Folder) and pick it under Settings > View. Paragraphs are
+Themes folder (Settings > View > Open Folder) and pick it under Settings > View. Scene breaks are
+the `* * *` ornament. Paragraphs are
 spaced rather than indented, because Typora 2 themes can't style a paragraph by what precedes it.
 
 ## Layout
