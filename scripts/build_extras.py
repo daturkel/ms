@@ -116,6 +116,7 @@ color = "$muted"
 [elements.blockquote]
 style = "plain"
 indent = "2em"
+color = "$text"
 
 [elements.code-block]
 style = "flat"
