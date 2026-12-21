@@ -37,8 +37,8 @@ def curl_quotes(s: str) -> str:
 
 
 def smarten(s: str) -> str:
-    """Straight quotes -> curly, -- and --- -> em dash (as in the HTML output)."""
-    return curl_quotes(re.sub(r"-{2,3}", "—", s))
+    """Straight quotes -> curly, `---` -> em dash, `--` -> en dash (as in the HTML output)."""
+    return curl_quotes(s.replace("---", "—").replace("--", "–"))
 
 
 INLINE_CODE_RE = re.compile(r"`[^`\n]+`")

@@ -379,7 +379,7 @@ def test_underscore_emphasis_and_dashes_agree_between_html_and_docx(tmp_path: Pa
     doc = Document(str(tmp_path / "build" / "t.docx"))
     para = next(p for p in doc.paragraphs if p.text.startswith("An underscore"))
     assert para.text == (
-        "An underscore and star italic, strong and bold, a snake_case_name, a—dash and a—long one."
+        "An underscore and star italic, strong and bold, a snake_case_name, a–dash and a—long one."
     )
     assert [(r.text, r.italic, r.bold) for r in para.runs if r.italic or r.bold] == [
         ("underscore", True, None),
@@ -388,8 +388,7 @@ def test_underscore_emphasis_and_dashes_agree_between_html_and_docx(tmp_path: Pa
         ("bold", None, True),
     ]
     page = (tmp_path / "build" / "t.html").read_text(encoding="utf-8")
-    assert "a—dash and a—long one" in page or "a&mdash;dash and a&mdash;long one" in page
-    assert "&ndash;" not in page and "–" not in page
+    assert "a–dash and a—long one" in page or "a&ndash;dash and a&mdash;long one" in page
 
 
 def test_stats_heading_is_just_the_title(tmp_path: Path):

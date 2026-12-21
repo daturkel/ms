@@ -73,8 +73,8 @@ Nothing in it reaches the outputs or the word counts. The outline output (`ms bu
 lists each chapter's title, file and `summary` (the opening sentence, in italics, if there isn't
 one); other keys are yours to use. `ms lint --fix` leaves the frontmatter alone.
 
-Typography is handled for you: in the HTML and the manuscript, `--` and `---` become an em
-dash, `*text*` and `_text_` are italic, and (in the manuscript) straight quotes are curled.
+Typography is handled for you: in the HTML and the manuscript, `--` becomes an en dash,
+`---` an em dash, `*text*` and `_text_` are italic, and (in the manuscript) straight quotes are curled.
 
 Scene breaks are `---`, `***` or `* * *` on their own line, with a blank line above.
 
