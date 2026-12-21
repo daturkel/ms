@@ -21,7 +21,7 @@ summary: What each of the five outputs contains, and how to choose which ones to
 
 ## Manuscript
 
-`build/<name>.docx` is a standard-format manuscript, the kind agents and editors expect. It is set in Times New Roman, 12 point, double-spaced, with one-inch margins. The title page has your contact details at the top left, an approximate word count at the top right, and the title and byline centred below. A running header gives your surname, a short title and the page number. Each chapter starts on a new page, about a third of the way down. Straight quotes become curly and a double hyphen becomes an em dash, so the file looks right even if your source doesn’t. Placeholders are skipped, with a warning.
+`build/<name>.docx` is a standard-format manuscript, the kind agents and editors expect. It is set in Times New Roman, 12 point, double-spaced, with one-inch margins. The title page has your contact details at the top left, an approximate word count at the top right, and the title and byline centred below. A running header gives your surname, a short title and the page number. Each chapter starts on a new page, about a third of the way down. Straight quotes become curly and `--` becomes an en dash and `---` an em dash, so the file looks right even if your source doesn’t. Placeholders are skipped, with a warning.
 
 ## Choosing outputs
 

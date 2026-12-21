@@ -39,8 +39,6 @@ def cmd_html(args: Namespace, root: Path):
 
     md = markdown.Markdown(
         extensions=["extra", "sane_lists", "smarty", "toc", "footnotes"],
-        # `--` and `---` are both an em dash, as in the manuscript (smarty makes `--` an en dash)
-        extension_configs={"smarty": {"substitutions": {"ndash": "&mdash;"}}},
     )
     toc_items: list[str] = []
     sections: list[str] = []
