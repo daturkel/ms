@@ -36,11 +36,6 @@ def curl_quotes(s: str) -> str:
     return "".join(out)
 
 
-def smarten(s: str) -> str:
-    """Straight quotes -> curly, `---` -> em dash, `--` -> en dash (as in the HTML output)."""
-    return curl_quotes(s.replace("---", "—").replace("--", "–"))
-
-
 INLINE_CODE_RE = re.compile(r"`[^`\n]+`")
 
 
@@ -57,6 +52,16 @@ def curl_outside_code(line: str) -> str:
     for a, b in spans:
         out[a:b] = line[a:b]
     return "".join(out)
+
+
+def smarten(s: str) -> str:
+    """Straight quotes -> curly, `---` -> em dash, `--` -> en dash (as in the HTML output),
+    leaving `inline code` spans untouched."""
+    parts = INLINE_CODE_RE.split(s)  # prose between the code spans
+    spans = INLINE_CODE_RE.findall(s)
+    dashed = [p.replace("---", "—").replace("--", "–") for p in parts]
+    joined = dashed[0] + "".join(span + rest for span, rest in zip(spans, dashed[1:], strict=True))
+    return curl_outside_code(joined)
 
 
 def fix_quotes(text: str) -> str:
