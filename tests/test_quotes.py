@@ -28,3 +28,8 @@ def test_fix_quotes_leaves_inline_code_alone():
 def test_strip_code_removes_fences_and_spans():
     text = 'Say "hi" `a  "b"`\n```\nx  "y"\n```\nend'
     assert quotes.strip_code(text) == 'Say "hi" x\nend'
+
+
+def test_smarten_leaves_code_spans_alone():
+    raw = 'He said "run `ms --fix "x"` now"--then left---fast.'
+    assert quotes.smarten(raw) == 'He said “run `ms --fix "x"` now”–then left—fast.'
