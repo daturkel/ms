@@ -112,7 +112,7 @@ def cmd_html(args: Namespace, root: Path):
     subs = {
         "title": html.escape(args.title),
         "author": html.escape(args.author),
-        "toc": "<ol>\n" + "\n".join(toc_items) + "\n</ol>",
+        "toc": '<ol class="toc">\n' + "\n".join(toc_items) + "\n</ol>",
         "chapters": "\n".join(sections),
         "words": f"{count_words(chapters):,}",
         "pages": str(page_estimate(count_words(chapters))),

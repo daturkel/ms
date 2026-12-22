@@ -97,6 +97,7 @@ def test_titled_pages_are_listed_in_the_contents(tmp_path: Path):
     write(tmp_path, **{"back/1-note": "# About the author\n\nShe writes.\n"})
     run(tmp_path, "build", "html", "stats", "outline")
     page = built(tmp_path, "t.html")
+    assert '<ol class="toc">' in page  # no numbers beside the headings
     assert '<li class="matter"><a href="#back1">About the author</a></li>' in page
     assert 'href="#front1"' not in page
     assert "| | About the author |" in built(tmp_path, "t-stats.md")
