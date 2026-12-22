@@ -25,7 +25,7 @@ A scene break is `---`, `***` or `* * *` on its own line. Leave a blank line abo
 
 ## Front and back matter
 
-Short untitled pages, such as a dedication or an epigraph, are not chapters. They go in `front/` and `back/`, beside `chapters/`, and are named the same way: `front/1-dedication.md`. The number only orders the files within a folder, so gaps don’t matter. This book has an epigraph before chapter 1 and a short note after the last chapter.
+Short untitled pages, such as a dedication or an epigraph, are not chapters. They go in `front/` and `back/`, beside `chapters/`, and are named the same way: `front/1-dedication.md`. The number only orders the files within a folder, so gaps don’t matter. This book has a dedication before chapter 1 and a short note after the last chapter.
 
 The frontmatter can say what a page is:
 
