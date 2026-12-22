@@ -26,6 +26,30 @@ def inline_html(md: "Markdown", text: str) -> str:
     return m.group(1) if m else html.escape(text)
 
 
+HEADING_ID_RE = re.compile(r'(<h[1-6]\b[^>]*?\sid=")([^"]*)(?=")')
+
+
+def unique_heading_ids(body: str, used: set[str]) -> str:
+    """Suffix any heading id already in `used`, and repoint this chapter's links to it."""
+    renamed: dict[str, str] = {}
+
+    def claim(m: re.Match[str]) -> str:
+        old = new = m.group(2)
+        n = 0
+        while new in used:
+            n += 1
+            new = f"{old}_{n}"
+        used.add(new)
+        if new != old:
+            renamed.setdefault(old, new)
+        return m.group(1) + new
+
+    body = HEADING_ID_RE.sub(claim, body)
+    for old, new in renamed.items():
+        body = body.replace(f'href="#{old}"', f'href="#{new}"')
+    return body
+
+
 def cmd_html(args: Namespace, root: Path):
     import markdown
 
@@ -44,6 +68,7 @@ def cmd_html(args: Namespace, root: Path):
     )
     toc_items: list[str] = []
     sections: list[str] = []
+    used_ids = {"title", *(f"ch{ch['num']}" for ch in chapters)}  # taken by the page itself
     for i, ch in enumerate(chapters):
         cid = f"ch{ch['num']}"
         cls = "chapter missing" if ch["missing"] else "chapter"
@@ -53,7 +78,7 @@ def cmd_html(args: Namespace, root: Path):
             body = f'<h1>{ch["label"]}</h1><p class="placeholder">Not written yet.</p>'
         else:
             md.reset()
-            body = md.convert(ch["text"])
+            body = unique_heading_ids(md.convert(ch["text"]), used_ids)
         sections.append(f'<section id="{cid}" class="{cls}" data-index="{i}">\n{body}\n</section>')
         label = inline_html(md, ch["label"])
         item_cls = ' class="missing"' if ch["missing"] else ""

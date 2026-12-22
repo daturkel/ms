@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import markdown
 import pytest
 from test_cli import run
 
@@ -65,3 +66,29 @@ def test_clean_refuses_to_delete_sources(tmp_path: Path, out: str, monkeypatch: 
     with pytest.raises(SystemExit):
         run(tmp_path, "clean")
     assert not deleted
+
+
+def test_repeated_headings_get_their_own_ids(tmp_path: Path):
+    body = "# Part\n\n## Night\n\n[back](#night)\n"
+    write(tmp_path, body, body)
+    run(tmp_path, "build", "html")
+    page = (tmp_path / "build" / "t.html").read_text(encoding="utf-8")
+    assert page.count('id="night"') == 1 and page.count('id="night_1"') == 1
+    assert 'href="#night"' in page and 'href="#night_1"' in page
+
+
+def test_shared_reference_labels_keep_their_targets(tmp_path: Path):
+    body = (
+        "[one][Ref], [ref][], [ref] and [![i][ref]][ref]. `[ref]` [ref](inline)\n\n"
+        "[ref]: http://x.test/{}\n"
+    )
+    write(tmp_path, body.format("a"), body.format("b"))
+    run(tmp_path, "build", "md")
+    combined = (tmp_path / "build" / "t.md").read_text(encoding="utf-8")
+    for n, url in ((1, "a"), (2, "b")):
+        chapter = combined.split(f"<!-- chapter {n}:")[1].split("<!-- chapter")[0]
+        assert "`[ref]` [ref](inline)" in chapter
+        rendered = markdown.markdown(chapter)
+        assert rendered.count(f'href="http://x.test/{url}"') == 4
+        assert rendered.count(f'src="http://x.test/{url}"') == 1
+    assert markdown.markdown(combined).count('href="http://x.test/a"') == 4
