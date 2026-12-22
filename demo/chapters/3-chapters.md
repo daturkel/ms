@@ -39,4 +39,4 @@ The sea does not reward those who are too anxious.
 
 `type` is `dedication` or `epigraph`, and `by` is the attribution under an epigraph. Both types keep your line breaks as you type them, so put a long prose quotation on one line. A page with no `type` is centred as written, and its wrapped lines are joined, as in a chapter. A misspelled type is an error.
 
-In the HTML each page stands on its own. A page with no `type` may have a `# ` heading, like “About the author”, and is then listed in the contents, without a number. A dedication or an epigraph is untitled, so `ms lint` warns about a heading in one. Their words don’t count toward the book’s word count. The manuscript leaves them out unless you ask for them.
+In the HTML each page stands on its own. A page with no `type` may have a `# ` heading, like “About the author”, and is then listed in the contents. A dedication or an epigraph is untitled, so `ms lint` warns about a heading in one. Their words don’t count toward the book’s word count. The manuscript leaves them out unless you ask for them.

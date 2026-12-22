@@ -96,7 +96,7 @@ The sea does not reward those who are too anxious.
 attribution under an epigraph. A dedication or epigraph keeps its line breaks as you type them;
 a page with no `type` joins wrapped lines, as chapters do.
 
-A page with no `type` may have a `# ` heading, and is then listed (without a number) in the
+A page with no `type` may have a `# ` heading, and is then listed in the
 contents; dedications and epigraphs are untitled. In the HTML each gets its own page. The `.md` and outline
 include them too, and the stats table gives a story total and an all-text total. Word counts
 everywhere else are the story alone. The manuscript leaves them out unless you set
