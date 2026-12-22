@@ -1,5 +1,5 @@
 ---
-summary: How files become chapters, including numbering and gaps, headings, unnamed chapters and scene breaks.
+summary: How files become chapters, including numbering and gaps, headings, unnamed chapters, scene breaks and front and back matter.
 ---
 # Chapters
 
@@ -22,3 +22,21 @@ A chapter with no `# ` line is unnamed. It has no heading in any output, but it 
 ## Scene breaks
 
 A scene break is `---`, `***` or `* * *` on its own line. Leave a blank line above it: directly under a line of text, `---` makes markdown turn that line into a heading. `ms lint` warns when it finds this. In the manuscript, a scene break comes out as a centred `#`, the usual convention.
+
+## Front and back matter
+
+Short untitled pages, such as a dedication or an epigraph, are not chapters. They go in `front/` and `back/`, beside `chapters/`, and are named the same way: `front/1-dedication.md`. The number only orders the files within a folder, so gaps don’t matter. This book has a dedication and an epigraph before chapter 1 and a short note after the last chapter.
+
+The frontmatter can say what a page is:
+
+```markdown
+---
+type: epigraph
+by: Anne Morrow Lindbergh
+---
+The sea does not reward those who are too anxious.
+```
+
+`type` is `dedication` or `epigraph`, and `by` is the attribution under an epigraph. Both types keep your line breaks as you type them, so put a long prose quotation on one line. A page with no `type` is centred as written, and its wrapped lines are joined, as in a chapter. A misspelled type is an error.
+
+In the HTML each page stands on its own, and none is listed in the contents. These pages are meant to be untitled, so `ms lint` warns about a `# ` heading in one. Their words don’t count toward the book’s word count. The manuscript leaves them out unless you ask for them.

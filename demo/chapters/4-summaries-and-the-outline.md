@@ -21,7 +21,7 @@ The outline is an output like the others, but it isn’t built by default:
 ms build outline
 ```
 
-That writes `build/<name>-outline.md`: the chapters in order, each with its title, file name, word count and summary, and a single line for each run of missing chapters. A chapter without a `summary:` shows its opening sentence in italics instead. The outline is therefore useful from the first draft, and the italics show you which summaries you haven’t written yet. To build it every time, add `"outline"` to `outputs` in `ms.toml`.
+That writes `build/<name>-outline.md`: the chapters in order, each with its title, file name, word count and summary, and a single line for each run of missing chapters. A chapter without a `summary:` shows its opening sentence in italics instead. Front and back matter pages are listed where they fall in the book, labelled by type rather than numbered. The outline is therefore useful from the first draft, and the italics show you which summaries you haven’t written yet. To build it every time, add `"outline"` to `outputs` in `ms.toml`.
 
 Here is the start of this book’s own outline:
 
