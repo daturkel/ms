@@ -39,6 +39,8 @@ def cmd_html(args: Namespace, root: Path):
 
     md = markdown.Markdown(
         extensions=["extra", "sane_lists", "smarty", "toc", "footnotes"],
+        # chapters are converted one at a time but share a page, so number their footnote ids
+        extension_configs={"footnotes": {"UNIQUE_IDS": True}},
     )
     toc_items: list[str] = []
     sections: list[str] = []

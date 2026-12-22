@@ -9,7 +9,7 @@ from typing import Any, TypedDict
 import yaml
 
 from ms.frontmatter import split_frontmatter
-from ms.quotes import strip_code
+from ms.quotes import strip_code, strip_fences
 from ms.ui import BuildError, warn
 
 CHAPTER_RE = re.compile(r"^(\d+)-(.+)\.md$")
@@ -93,7 +93,7 @@ def load_chapters(chapters_dir: Path) -> list[Chapter]:
         except yaml.YAMLError as e:
             raise BuildError(f"{p.name}: bad frontmatter: {e}") from e
         text = body.strip("\n")
-        h1 = H1_RE.search(text)
+        h1 = H1_RE.search(strip_fences(text))  # not a `#` comment in code
         # no `# Heading` line means the chapter is deliberately unnamed
         title = h1.group(1) if h1 else None
         summary = " ".join(str(meta.get("summary") or "").split())
