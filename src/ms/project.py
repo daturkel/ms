@@ -6,11 +6,22 @@ from argparse import Namespace
 from datetime import datetime
 from pathlib import Path
 
+from ms.config import TEMPLATES
 from ms.ui import BuildError, note, ok
 
 
 def cmd_clean(args: Namespace, root: Path):
     out = root / args.out
+    target = out.resolve()
+    sources = [(root / p).resolve() for p in (args.chapters, args.snapshots, ".git")]
+    keep = [root.resolve(), (root / args.config).resolve(), *sources]
+    if args.template not in TEMPLATES:
+        keep.append((root / args.template).resolve())
+    # `out` is deleted whole, so it must not hold, or sit inside, anything you wrote
+    if any(k.is_relative_to(target) for k in keep) or any(
+        target.is_relative_to(s) for s in sources
+    ):
+        raise BuildError(f'not deleting out = "{args.out}": it overlaps your project files')
     if out.is_dir():
         shutil.rmtree(out)
         ok(f"removed {args.out}/")

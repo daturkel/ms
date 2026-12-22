@@ -199,6 +199,13 @@ section.chapter p { orphans: 2; widows: 2; }
 
   function goToId(id, updateHash) {
     var i = anchors.findIndex(function (el) { return el.id === id; });
+    var inner = i < 0 && id && document.getElementById(id);
+    if (inner && flow.contains(inner)) {   // e.g. a footnote: turn to the page it is on
+      jump = undefined;
+      var left = inner.getBoundingClientRect().left - flow.getBoundingClientRect().left;
+      show(Math.floor((left + 1) / step), updateHash);
+      return;
+    }
     jump = i < 0 ? 0 : i;
     show(starts[jump], updateHash, jump);
   }
