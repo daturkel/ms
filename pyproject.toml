@@ -1,6 +1,6 @@
 [project]
 name = "ms-manuscript"
-version = "0.1.1"
+version = "0.2.0"
 description = "Compile numbered markdown chapters into one markdown file, an HTML book, word-count stats, and a manuscript-format .docx"
 readme = "README.md"
 requires-python = ">=3.11"
