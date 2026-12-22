@@ -19,8 +19,9 @@ missing; each run of gaps becomes one placeholder chapter ("Chapter 5–8"). A c
 may start with a `---` YAML frontmatter block; `summary:` is shown in the outline output
 and nothing in it reaches the outputs.
 
-Short untitled pages (a dedication, an epigraph) go in front/ and back/, named the same way,
+Short pages (a dedication, about the author) go in front/ and back/, named the same way,
 with an optional `type: dedication` or `type: epigraph` (plus `by:`) in the frontmatter.
+Other pages with a `# ` heading are listed in the contents.
 Source files are only ever modified by
 `ms lint --fix`.
 

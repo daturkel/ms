@@ -163,7 +163,7 @@ def add_matter(doc: "Document", pages: list[Page], break_first: bool):
                     p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             else:
                 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            add_inline(p, "#" if block == "break" else text)
+            add_inline(p, "#" if block == "break" else text, bold=block.startswith("h"))
             if kind and block != "by":  # italics inside italics turn upright
                 for run in p.runs:
                     run.italic = not run.italic

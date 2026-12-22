@@ -80,7 +80,7 @@ Scene breaks are `---`, `***` or `* * *` on their own line, with a blank line ab
 
 ## Front and back matter
 
-Short untitled pages, such as a dedication or an epigraph, go in `front/` and `back/` beside
+Short pages, such as a dedication or a note about the author, go in `front/` and `back/` beside
 `chapters/`, named the same way (`front/1-dedication.md`). The number only orders the files
 within a folder. The frontmatter can say what a page is:
 
@@ -96,7 +96,8 @@ The sea does not reward those who are too anxious.
 attribution under an epigraph. A dedication or epigraph keeps its line breaks as you type them;
 a page with no `type` joins wrapped lines, as chapters do.
 
-In the HTML each gets its own page and none is listed in the contents. The `.md` and outline
+A page with no `type` may have a `# ` heading, and is then listed (without a number) in the
+contents; dedications and epigraphs are untitled. In the HTML each gets its own page. The `.md` and outline
 include them too, and the stats table gives a story total and an all-text total. Word counts
 everywhere else are the story alone. The manuscript leaves them out unless you set
 `docx_matter = true` or pass `--matter`.

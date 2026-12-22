@@ -91,3 +91,22 @@ def test_only_typed_pages_keep_line_breaks(tmp_path: Path):
     doc = Document(str(tmp_path / "build" / "t.docx"))
     texts = [p.text for p in doc.paragraphs]
     assert "For one,\nand two." in texts and "Wrapped prose." in texts
+
+
+def test_titled_pages_are_listed_in_the_contents(tmp_path: Path):
+    write(tmp_path, **{"back/1-note": "# About the author\n\nShe writes.\n"})
+    run(tmp_path, "build", "html", "stats", "outline")
+    page = built(tmp_path, "t.html")
+    assert '<li class="matter"><a href="#back1">About the author</a></li>' in page
+    assert 'href="#front1"' not in page
+    assert "| | About the author |" in built(tmp_path, "t-stats.md")
+    assert "## About the author" in built(tmp_path, "t-outline.md")
+    run(tmp_path, "lint", "--fix")
+    run(tmp_path, "lint")  # a heading on an untyped page is not a problem
+
+
+def test_a_dedication_is_untitled(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    write(tmp_path, **{"front/1-ded": "---\ntype: dedication\n---\n# For\n\nYou.\n"})
+    run(tmp_path, "build", "html")
+    assert "a dedication is untitled" in capsys.readouterr().err
+    assert 'href="#front1"' not in built(tmp_path, "t.html")

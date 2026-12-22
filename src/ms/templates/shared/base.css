@@ -26,6 +26,9 @@ a { color: var(--accent); }
 .titlepage .author { font-size: 1.2rem; color: var(--muted); }
 .titlepage .meta { font: 0.8rem/1.6 system-ui, sans-serif; color: var(--muted); margin-top: 3rem; }
 
+/* titled front and back matter is listed in the contents, but takes no number */
+li.matter { list-style: none; counter-increment: list-item 0; }
+
 .placeholder { color: var(--muted); font-style: italic; }
 section.missing h1 { color: var(--muted); }
 

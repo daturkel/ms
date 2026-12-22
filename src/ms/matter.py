@@ -1,8 +1,9 @@
-"""Front and back matter: short untitled pages, such as a dedication or an epigraph.
+"""Front and back matter: short pages, such as a dedication or a note about the author.
 
 They live in front/ and back/, named like chapter files (1-dedication.md); the number only
-orders the files within a folder. They are not chapters: no number, no contents entry, and
-their words are not part of the story's count."""
+orders the files within a folder. They are not chapters: no number, and their words are not part
+of the story's count. A page with no `type` and a `# ` heading is titled, and is listed in the
+contents."""
 
 import re
 from pathlib import Path
@@ -24,6 +25,7 @@ class Page(TypedDict):
     path: Path
     text: str  # the body: no frontmatter, no surrounding blank lines
     type: str | None  # one of TYPES; None is shown centred, as written
+    title: str | None  # the `# Heading` of an untyped page; typed pages are untitled
     by: str | None  # who an epigraph is from
     summary: str | None
     meta: dict[str, Any]
@@ -32,7 +34,9 @@ class Page(TypedDict):
 
 def label(page: Page) -> str:
     """What to call the page in the stats and outline."""
-    return page["type"].title() if page["type"] else f"{page['section'].title()} matter"
+    if page["type"]:
+        return page["type"].title()
+    return page["title"] or f"{page['section'].title()} matter"
 
 
 def shown_name(page: Page) -> str:
@@ -62,8 +66,9 @@ def load_pages(root: Path, section: str) -> list[Page]:
         text = body.strip("\n")
         if not WORD_RE.search(text):
             warn(f"{where}: has no text")
-        if H1_RE.search(strip_fences(text)):
-            warn(f"{where}: has a `# ` heading; front and back matter pages are untitled")
+        h1 = H1_RE.search(strip_fences(text))
+        if h1 and kind:
+            warn(f"{where}: has a `# ` heading; a {kind} is untitled")
         if meta.get("by") and kind != "epigraph":
             warn(f"{where}: `by` is only used with `type: epigraph`")
         pages.append(
@@ -72,6 +77,7 @@ def load_pages(root: Path, section: str) -> list[Page]:
                 "path": path,
                 "text": text,
                 "type": kind,
+                "title": h1.group(1) if h1 and not kind else None,
                 "by": " ".join(str(meta.get("by") or "").split()) or None,
                 "summary": " ".join(str(meta.get("summary") or "").split()) or None,
                 "meta": meta,

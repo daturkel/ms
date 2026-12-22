@@ -25,7 +25,7 @@ A scene break is `---`, `***` or `* * *` on its own line. Leave a blank line abo
 
 ## Front and back matter
 
-Short untitled pages, such as a dedication or an epigraph, are not chapters. They go in `front/` and `back/`, beside `chapters/`, and are named the same way: `front/1-dedication.md`. The number only orders the files within a folder, so gaps don’t matter. This book has a dedication before chapter 1 and a short note after the last chapter.
+Short pages, such as a dedication or a note about the author, are not chapters. They go in `front/` and `back/`, beside `chapters/`, and are named the same way: `front/1-dedication.md`. The number only orders the files within a folder, so gaps don’t matter. This book has a dedication before chapter 1 and a page about the author after the last chapter.
 
 The frontmatter can say what a page is:
 
@@ -39,4 +39,4 @@ The sea does not reward those who are too anxious.
 
 `type` is `dedication` or `epigraph`, and `by` is the attribution under an epigraph. Both types keep your line breaks as you type them, so put a long prose quotation on one line. A page with no `type` is centred as written, and its wrapped lines are joined, as in a chapter. A misspelled type is an error.
 
-In the HTML each page stands on its own, and none is listed in the contents. These pages are meant to be untitled, so `ms lint` warns about a `# ` heading in one. Their words don’t count toward the book’s word count. The manuscript leaves them out unless you ask for them.
+In the HTML each page stands on its own. A page with no `type` may have a `# ` heading, like “About the author”, and is then listed in the contents, without a number. A dedication or an epigraph is untitled, so `ms lint` warns about a heading in one. Their words don’t count toward the book’s word count. The manuscript leaves them out unless you ask for them.

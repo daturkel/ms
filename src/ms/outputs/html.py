@@ -83,8 +83,15 @@ def cmd_html(args: Namespace, root: Path):
     matter = {section: load_pages(root, section) for section in ("front", "back")}
     used_ids = {"title", *(f"ch{ch['num']}" for ch in chapters)}  # taken by the page itself
     used_ids |= {f"{s}{n}" for s, pages in matter.items() for n in range(1, len(pages) + 1)}
-    for n, page in enumerate(matter["front"], 1):
-        sections.append(page_section(md, page, n, used_ids))
+
+    def add_pages(section: str):
+        for n, page in enumerate(matter[section], 1):
+            sections.append(page_section(md, page, n, used_ids))
+            if page["title"]:
+                link = f'<a href="#{section}{n}">{inline_html(md, page["title"])}</a>'
+                toc_items.append(f'<li class="matter">{link}</li>')
+
+    add_pages("front")
     for i, ch in enumerate(chapters):
         cid = f"ch{ch['num']}"
         cls = "chapter missing" if ch["missing"] else "chapter"
@@ -100,8 +107,7 @@ def cmd_html(args: Namespace, root: Path):
         item_cls = ' class="missing"' if ch["missing"] else ""
         toc_items.append(f'<li{item_cls}><a href="#{cid}">{label}</a></li>')
 
-    for n, page in enumerate(matter["back"], 1):
-        sections.append(page_section(md, page, n, used_ids))
+    add_pages("back")
 
     subs = {
         "title": html.escape(args.title),

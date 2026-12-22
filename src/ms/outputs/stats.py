@@ -31,7 +31,10 @@ def build_stats(
         for page in pages:
             words = text_words(page["text"])
             extra += words
-            rows.append(f"| | *{label(page)}* | {words:,} | – |")
+            name = label(page).replace("|", "\\|")
+            if not page["title"]:
+                name = f"*{name}*"  # not a title you wrote
+            rows.append(f"| | {name} | {words:,} | – |")
 
     matter(front)
     for ch in chapters:
