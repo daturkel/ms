@@ -9,7 +9,7 @@ Chapter files are named `1-foo.md`, `2-bar.md` and so on. The number is only for
 
 Numbers may skip. If you have files numbered 1, 2 and 9, the book gets one placeholder for the whole run of missing numbers, titled “Chapter 3–8”. It shows up in the contents, the markdown and the HTML, and the manuscript skips it. A placeholder is a reminder that something is meant to go there, and it disappears as soon as you add the files.
 
-Counting always starts at 1, so a book whose first file is `3-opening.md` begins with a “Chapter 1–2” placeholder. Two files with the same number are an error, and leading zeros are fine: `007-bar.md` is chapter 7.
+Counting always starts at 1, so a book whose first file is `3-opening.md` begins with a “Chapter 1–2” placeholder. The exception is a file numbered 0, such as `0-prologue.md`, which goes before chapter 1 and leaves your numbering alone. A prologue or epilogue is just a chapter with that heading. Two files with the same number are an error, and leading zeros are fine: `007-bar.md` is chapter 7.
 
 ## Headings
 

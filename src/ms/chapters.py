@@ -89,7 +89,8 @@ def numbered_files(folder: Path, what: str = "files") -> dict[int, Path]:
 
 
 def load_chapters(chapters_dir: Path) -> list[Chapter]:
-    """Return the chapters in number order, counting from 1. Each run of missing numbers becomes
+    """Return the chapters in number order, counting from 1 (a file numbered 0, such as a
+    prologue, may come first). Each run of missing numbers becomes
     one placeholder (`missing` True), so chapters 1, 2 and 9 give 1, 2 and "3–8", then 9."""
     found = numbered_files(chapters_dir, "chapters")
 
