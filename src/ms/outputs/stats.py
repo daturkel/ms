@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
 
-from ms.chapters import WORDS_PER_PAGE, Chapter, count_words, load, span, text_words
+from ms.chapters import WORDS_PER_PAGE, Chapter, load, span, text_words
 from ms.config import output_path
 from ms.matter import Page, label, load_pages
 from ms.outputs.common import report
@@ -30,10 +30,13 @@ def build_stats(
         nonlocal extra
         for page in pages:
             words = text_words(page["text"])
-            extra += words
+            if not page["hidden"]:
+                extra += words
             name = label(page).replace("|", "\\|")
             if not page["title"]:
                 name = f"*{name}*"  # not a title you wrote
+            if page["hidden"]:
+                name += " (hidden)"
             rows.append(f"| | {name} | {words:,} | – |")
 
     matter(front)
@@ -41,14 +44,18 @@ def build_stats(
         if ch["missing"]:
             rows.append(f"| {span(ch)} | *not written* | – | – |")
             continue
-        words = count_words([ch])
-        total += words
+        words = text_words(ch["text"])
         title = ch["label"].replace("|", "\\|")
+        if ch["hidden"]:  # listed so you don't forget it, but not part of the total
+            rows.append(f"| {ch['num']} | {title} (hidden) | {words:,} | – |")
+            continue
+        total += words
         rows.append(f"| {ch['num']} | {title} | {words:,} | {pages(words)} |")
     matter(back)
-    name = "Story total" if front or back else "Total"
+    has_matter = any(not page["hidden"] for page in (*front, *back))
+    name = "Story total" if has_matter else "Total"
     rows.append(f"| | **{name}** | **{total:,}** | **{pages(total)}** |")
-    if front or back:  # no page estimate: short pages don't run at so many words each
+    if has_matter:  # no page estimate: short pages don't run at so many words each
         rows.append(f"| | **All text** | **{total + extra:,}** | |")
     stamp = timestamp(datetime.now())
     header = (

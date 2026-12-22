@@ -42,6 +42,14 @@ class Chapter(TypedDict):
     meta: dict[str, Any]  # all the frontmatter
     line_offset: int  # lines in the file above `text`, to report real line numbers
     missing: bool
+    hidden: bool  # `hidden: true` in the frontmatter: left out of the book and its counts
+
+
+def is_hidden(meta: dict[str, Any], name: str) -> bool:
+    value = meta.get("hidden", False)
+    if not isinstance(value, bool):  # a quoted "false" would otherwise hide the file
+        raise BuildError(f"{name}: `hidden` must be true or false, not {value!r}")
+    return value
 
 
 def span(ch: Chapter) -> str:
@@ -61,6 +69,7 @@ def placeholder(first: int, last: int) -> Chapter:
         "meta": {},
         "line_offset": 0,
         "missing": True,
+        "hidden": False,
     }
 
 
@@ -115,6 +124,7 @@ def load_chapters(chapters_dir: Path) -> list[Chapter]:
                 "meta": meta,
                 "line_offset": head.count("\n") + len(body) - len(body.lstrip("\n")),
                 "missing": False,
+                "hidden": is_hidden(meta, p.name),
             }
         )
     check_chapters(chapters)
@@ -194,8 +204,8 @@ def text_words(text: str) -> int:
 
 
 def count_words(chapters: Sequence[Chapter]) -> int:
-    """Count words in chapter prose."""
-    return sum(text_words(ch["text"]) for ch in chapters if not ch["missing"])
+    """Count words in chapter prose, leaving hidden chapters out."""
+    return sum(text_words(ch["text"]) for ch in chapters if not (ch["missing"] or ch["hidden"]))
 
 
 def page_estimate(words: int) -> int:

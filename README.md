@@ -69,7 +69,11 @@ pov: Ines
 # The Lighthouse
 ```
 
-Nothing in it reaches the outputs or the word counts. The outline output (`ms build outline`)
+Nothing in it reaches the outputs or the word counts.
+
+`hidden: true` leaves a chapter, or a front or back matter page, out of the HTML, markdown,
+manuscript and word counts. The outline and stats still list it, marked as hidden, and `ms lint`
+still checks it. Other chapters keep their numbers. Delete the line to bring it back. The outline output (`ms build outline`)
 lists each chapter's title, file and `summary` (the opening sentence, in italics, if there isn't
 one); other keys are yours to use. `ms lint --fix` leaves the frontmatter alone.
 

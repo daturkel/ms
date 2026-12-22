@@ -9,7 +9,7 @@ from pathlib import Path
 
 from ms.chapters import Chapter, count_words, load, page_estimate, span
 from ms.config import output_path
-from ms.matter import Page, load_pages, markdown_text, shown_name
+from ms.matter import Page, markdown_text, shown_name, visible_pages
 from ms.outputs.common import report
 from ms.quotes import FENCE, INLINE_CODE_RE, mask
 from ms.ui import timestamp
@@ -134,10 +134,11 @@ def build_markdown(
 
 
 def cmd_md(args: Namespace, root: Path):
-    chapters = load(args, root)
-    front, back = load_pages(root, "front"), load_pages(root, "back")
+    every = load(args, root)
+    chapters = [c for c in every if not c["hidden"]]
+    front, back = visible_pages(root, "front"), visible_pages(root, "back")
     out = output_path(args, root, "md")
     out.parent.mkdir(parents=True, exist_ok=True)
     book = build_markdown(chapters, title_block(args, chapters), front, back)
     out.write_text(book, encoding="utf-8")
-    report(chapters, out)
+    report(every, out)
