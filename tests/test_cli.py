@@ -396,3 +396,12 @@ def test_stats_heading_is_just_the_title(tmp_path: Path):
     run(tmp_path, "build", "stats")
     text = (tmp_path / "build" / "t-stats.md").read_text(encoding="utf-8")
     assert text.startswith("# T\n\nCompiled ")
+
+
+def test_a_file_numbered_zero_comes_before_chapter_one(tmp_path: Path):
+    write_book(tmp_path)
+    (tmp_path / "chapters" / "0-p.md").write_text("# Prologue\n\nBefore.\n", encoding="utf-8")
+    run(tmp_path, "build", "stats")
+    stats = (tmp_path / "build" / "t-stats.md").read_text(encoding="utf-8")
+    assert stats.index("| 0 | Prologue |") < stats.index("| 1 | One |")
+    assert "| 2 | *not written*" in stats  # gaps are still counted from 1
