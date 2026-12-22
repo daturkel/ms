@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from ms.chapters import HR_RE, count_words, load, span
 from ms.config import output_path
-from ms.matter import Page, load_pages
+from ms.matter import Page, visible_pages
 from ms.outputs.common import report
 from ms.quotes import smarten
 from ms.ui import warn
@@ -187,14 +187,15 @@ def cmd_docx(args: Namespace, root: Path):
     from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING, WD_TAB_ALIGNMENT
     from docx.shared import Inches, Pt
 
-    chapters = load(args, root)
+    every = load(args, root)
+    chapters = [c for c in every if not c["hidden"]]
     skipped = [span(c) for c in chapters if c["missing"]]
     if skipped:
         warn(f"chapters {', '.join(skipped)} are not written; skipped in the manuscript")
     chapters = [c for c in chapters if not c["missing"]]
     front, back = [], []
     if args.docx_matter:
-        front, back = load_pages(root, "front"), load_pages(root, "back")
+        front, back = visible_pages(root, "front"), visible_pages(root, "back")
 
     byline = args.byline or args.author
     surname = args.surname or (byline.split()[-1] if byline else "")
@@ -310,7 +311,9 @@ def cmd_docx(args: Namespace, root: Path):
                 opening = False
             prev = (kind, group)
 
-    if front:  # the new section already starts a page; a second break would leave a blank one
+    if (
+        front and chapters
+    ):  # the new section already starts a page; a second break would leave a blank one
         doc.paragraphs[first_chapter_at].paragraph_format.page_break_before = False
 
     if back:
@@ -322,4 +325,4 @@ def cmd_docx(args: Namespace, root: Path):
     out = output_path(args, root, "docx")
     out.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(out))
-    report(chapters, out)
+    report(every, out)

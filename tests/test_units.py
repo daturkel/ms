@@ -36,6 +36,7 @@ def make_chapter(num: int, text: str) -> Chapter:
         "meta": {},
         "line_offset": 0,
         "missing": False,
+        "hidden": False,
     }
 
 

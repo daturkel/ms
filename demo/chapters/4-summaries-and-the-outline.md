@@ -13,7 +13,17 @@ pov: Ines
 # The Lighthouse
 ```
 
-`summary` is the one key ms reads. It follows YAML rules, so put quotes around a summary that contains a colon. Every other key is yours to use for notes such as point of view, setting or status, and ms ignores it. Nothing in the frontmatter reaches any output or the word counts. A chapter that opens with a scene break isn’t mistaken for frontmatter, because the block has to be valid YAML to count.
+ms reads `summary` and `hidden`, described below. A summary follows YAML rules, so put quotes around a summary that contains a colon. Every other key in a chapter is yours to use for notes such as point of view, setting or status, and ms ignores it. Nothing in the frontmatter reaches any output or the word counts. A chapter that opens with a scene break isn’t mistaken for frontmatter, because the block has to be valid YAML to count.
+
+## Hiding a chapter
+
+```markdown
+---
+hidden: true
+---
+```
+
+A hidden chapter is left out of the HTML, the markdown, the manuscript and the word counts, with no placeholder where it was. The outline and stats table still list it, marked as hidden, so you don’t forget it, and `ms lint` still checks it. Other chapters keep their numbers. To bring it back, delete the line. The same key works on front and back matter pages.
 
 The outline is an output like the others, but it isn’t built by default:
 

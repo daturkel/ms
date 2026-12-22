@@ -5,7 +5,7 @@ from argparse import Namespace
 from collections.abc import Sequence
 from pathlib import Path
 
-from ms.chapters import Chapter, count_words, load, prose_lines, span, text_words
+from ms.chapters import Chapter, load, prose_lines, span, text_words
 from ms.config import output_path
 from ms.matter import Page, label, load_pages, shown_name
 from ms.outputs.common import report
@@ -38,8 +38,8 @@ def outline_entry(ch: Chapter) -> str:
     """One chapter as a heading, its file and word count, and its summary."""
     if ch["path"] is None:
         return f"## {span(ch)}. *not written*"
-    words = count_words([ch])
-    heading = ch["title"] or "(untitled)"
+    words = text_words(ch["text"])
+    heading = (ch["title"] or "(untitled)") + (" (hidden)" if ch["hidden"] else "")
     summary = describe(ch["summary"], ch["text"])
     return f"## {span(ch)}. {heading}\n\n`{ch['path'].name}` · {words:,} words\n\n{summary}"
 
@@ -56,7 +56,8 @@ def page_entry(page: Page) -> str:
     """A front or back matter page: no number, headed by what it is."""
     words = text_words(page["text"])
     summary = describe(page["summary"], page["text"])
-    return f"## {label(page)}\n\n`{shown_name(page)}` · {words:,} words\n\n{summary}"
+    heading = label(page) + (" (hidden)" if page["hidden"] else "")
+    return f"## {heading}\n\n`{shown_name(page)}` · {words:,} words\n\n{summary}"
 
 
 def build_outline(

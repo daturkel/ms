@@ -11,7 +11,7 @@ from typing import Any, TypedDict
 
 import yaml
 
-from ms.chapters import H1_RE, WORD_RE, numbered_files
+from ms.chapters import H1_RE, WORD_RE, is_hidden, numbered_files
 from ms.frontmatter import split_frontmatter
 from ms.quotes import strip_fences
 from ms.ui import BuildError, warn
@@ -30,6 +30,7 @@ class Page(TypedDict):
     summary: str | None
     meta: dict[str, Any]
     line_offset: int
+    hidden: bool
 
 
 def label(page: Page) -> str:
@@ -49,6 +50,11 @@ def markdown_text(page: Page) -> str:
     if page["type"] is None:
         return page["text"]
     return re.sub(r"(?<=\S)[ \t]*\n(?=[ \t>]*\S)", "  \n", page["text"])
+
+
+def visible_pages(root: Path, section: str) -> list[Page]:
+    """The pages that go in the book."""
+    return [page for page in load_pages(root, section) if not page["hidden"]]
 
 
 def load_pages(root: Path, section: str) -> list[Page]:
@@ -82,6 +88,7 @@ def load_pages(root: Path, section: str) -> list[Page]:
                 "summary": " ".join(str(meta.get("summary") or "").split()) or None,
                 "meta": meta,
                 "line_offset": head.count("\n") + len(body) - len(body.lstrip("\n")),
+                "hidden": is_hidden(meta, where),
             }
         )
     return pages

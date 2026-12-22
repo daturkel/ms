@@ -17,7 +17,7 @@ Usage: ms <command> [options]
 Chapter files are named like 1-foo.md, 2-bar.md, 4-baz.md. Numbers may be
 missing; each run of gaps becomes one placeholder chapter ("Chapter 5–8"). A chapter
 may start with a `---` YAML frontmatter block; `summary:` is shown in the outline output
-and nothing in it reaches the outputs.
+and nothing in it reaches the outputs. `hidden: true` leaves the file out of the book.
 
 Short pages (a dedication, about the author) go in front/ and back/, named the same way,
 with an optional `type: dedication` or `type: epigraph` (plus `by:`) in the frontmatter.

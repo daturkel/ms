@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from ms.chapters import count_words, load, page_estimate
 from ms.config import TEMPLATES, output_path, template_file
-from ms.matter import Page, load_pages, markdown_text
+from ms.matter import Page, markdown_text, visible_pages
 from ms.outputs.common import report
 from ms.theme import THEME_BUTTON, shared, vars_css
 from ms.ui import BuildError, timestamp
@@ -65,7 +65,7 @@ def page_section(md: "Markdown", page: Page, num: int, used_ids: set[str]) -> st
 def cmd_html(args: Namespace, root: Path):
     import markdown
 
-    chapters = load(args, root)
+    chapters = [c for c in load(args, root) if not c["hidden"]]
     template_path = template_file(args, root)
     if not template_path.exists():
         raise BuildError(
@@ -80,7 +80,7 @@ def cmd_html(args: Namespace, root: Path):
     )
     toc_items: list[str] = []
     sections: list[str] = []
-    matter = {section: load_pages(root, section) for section in ("front", "back")}
+    matter = {section: visible_pages(root, section) for section in ("front", "back")}
     used_ids = {"title", *(f"ch{ch['num']}" for ch in chapters)}  # taken by the page itself
     used_ids |= {f"{s}{n}" for s, pages in matter.items() for n in range(1, len(pages) + 1)}
 
@@ -131,4 +131,4 @@ def cmd_html(args: Namespace, root: Path):
     tmp = out.with_name(out.name + ".tmp")
     tmp.write_text(page, encoding="utf-8")
     tmp.replace(out)  # atomic, so the live-reload server never serves a half-written page
-    report(chapters, out)
+    report(load(args, root), out)
