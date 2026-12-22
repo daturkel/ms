@@ -34,7 +34,7 @@ What ms is for, the one-way idea behind it, and how this page was made.
 
 ## 2. Install and a first build
 
-`2-install-and-a-first-build.md` · 201 words
+`2-install-and-a-first-build.md` · 225 words
 
 Install ms, scaffold a book, build it, and find what it made.
 ```

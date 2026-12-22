@@ -35,7 +35,7 @@ uv tool install .      # puts `ms` on your PATH (add --editable to hack on it)
 
 ```sh
 mkdir my-novel && cd my-novel
-ms init                 # writes ms.toml and chapters/1-first-chapter.md
+ms init                 # writes ms.toml, chapters/1-first-chapter.md, front/ and back/
 
 ms build                # the default outputs: md html stats
 ms build docx           # just the manuscript

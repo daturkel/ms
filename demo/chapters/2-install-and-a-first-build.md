@@ -17,7 +17,7 @@ mkdir my-novel && cd my-novel
 ms init
 ```
 
-That writes two things. `ms.toml` holds the title, taken from the folder name, and every other setting commented out. `chapters/1-first-chapter.md` holds a heading and nothing else. Write something in it, then build:
+That writes `ms.toml` and a first chapter. `ms.toml` holds the title, taken from the folder name, and every other setting commented out. `chapters/1-first-chapter.md` holds a heading and nothing else. It also makes empty `front/` and `back/` folders, for pages such as a dedication; you can leave them empty. Write something in the chapter, then build:
 
 ```sh
 ms build

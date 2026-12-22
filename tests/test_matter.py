@@ -110,3 +110,10 @@ def test_a_dedication_is_untitled(tmp_path: Path, capsys: pytest.CaptureFixture[
     run(tmp_path, "build", "html")
     assert "a dedication is untitled" in capsys.readouterr().err
     assert 'href="#front1"' not in built(tmp_path, "t.html")
+
+
+def test_init_makes_empty_matter_folders(tmp_path: Path):
+    run(tmp_path, "init")
+    for name in ("front", "back"):
+        assert (tmp_path / name).is_dir() and not list((tmp_path / name).iterdir())
+    run(tmp_path, "build")  # empty folders are fine

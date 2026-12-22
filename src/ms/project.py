@@ -65,7 +65,10 @@ def cmd_init(args: Namespace, root: Path):
     first = chapters / "1-first-chapter.md"
     if not first.exists():
         first.write_text("# First chapter\n\n", encoding="utf-8")
+    for section in SECTIONS:  # left empty: a placeholder page would end up in the book
+        (root / section).mkdir(exist_ok=True)
     ok(f"created {toml_path.name} and {args.chapters}/1-first-chapter.md")
+    note("front/ and back/ are for pages like a dedication or about the author (optional)")
     note("next: write something, then run `ms build` (or `ms watch`)")
 
 
