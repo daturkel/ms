@@ -1,0 +1,72 @@
+"""Front and back matter: short untitled pages, such as a dedication or an epigraph.
+
+They live in front/ and back/, named like chapter files (1-dedication.md); the number only
+orders the files within a folder. They are not chapters: no number, no contents entry, and
+their words are not part of the story's count."""
+
+from pathlib import Path
+from typing import Any, TypedDict
+
+import yaml
+
+from ms.chapters import H1_RE, WORD_RE, numbered_files
+from ms.frontmatter import split_frontmatter
+from ms.quotes import strip_fences
+from ms.ui import BuildError, warn
+
+SECTIONS = ("front", "back")  # folder names
+TYPES = ("dedication", "epigraph")
+
+
+class Page(TypedDict):
+    section: str  # "front" or "back"
+    path: Path
+    text: str  # the body: no frontmatter, no surrounding blank lines
+    type: str | None  # one of TYPES; None is shown centred, as written
+    by: str | None  # who an epigraph is from
+    summary: str | None
+    meta: dict[str, Any]
+    line_offset: int
+
+
+def label(page: Page) -> str:
+    """What to call the page in the stats and outline."""
+    return page["type"].title() if page["type"] else f"{page['section'].title()} matter"
+
+
+def shown_name(page: Page) -> str:
+    return f"{page['section']}/{page['path'].name}"
+
+
+def load_pages(root: Path, section: str) -> list[Page]:
+    """The pages in front/ or back/, in order; none if the folder does not exist."""
+    pages: list[Page] = []
+    for _, path in sorted(numbered_files(root / section).items()):
+        where = f"{section}/{path.name}"
+        try:
+            head, body, meta = split_frontmatter(path.read_text(encoding="utf-8"))
+        except yaml.YAMLError as e:
+            raise BuildError(f"{where}: bad frontmatter: {e}") from e
+        kind = meta.get("type")
+        if kind is not None and kind not in TYPES:
+            raise BuildError(f"{where}: unknown type {kind!r}; use {' or '.join(TYPES)}")
+        text = body.strip("\n")
+        if not WORD_RE.search(text):
+            warn(f"{where}: has no text")
+        if H1_RE.search(strip_fences(text)):
+            warn(f"{where}: has a `# ` heading; front and back matter pages are untitled")
+        if meta.get("by") and kind != "epigraph":
+            warn(f"{where}: `by` is only used with `type: epigraph`")
+        pages.append(
+            {
+                "section": section,
+                "path": path,
+                "text": text,
+                "type": kind,
+                "by": " ".join(str(meta.get("by") or "").split()) or None,
+                "summary": " ".join(str(meta.get("summary") or "").split()) or None,
+                "meta": meta,
+                "line_offset": head.count("\n") + len(body) - len(body.lstrip("\n")),
+            }
+        )
+    return pages

@@ -64,19 +64,25 @@ def placeholder(first: int, last: int) -> Chapter:
     }
 
 
-def load_chapters(chapters_dir: Path) -> list[Chapter]:
-    """Return the chapters in number order, counting from 1. Each run of missing numbers becomes
-    one placeholder (`missing` True), so chapters 1, 2 and 9 give 1, 2 and "3–8", then 9."""
+def numbered_files(folder: Path, what: str = "files") -> dict[int, Path]:
+    """The files named like 1-foo.md in `folder`, by number."""
     found: dict[int, Path] = {}
-    for p in chapters_dir.glob("*.md"):
+    for p in folder.glob("*.md"):
         m = CHAPTER_RE.match(p.name)
         if not m:
             continue
         n = int(m.group(1))
         if n in found:
             first, second = sorted([found[n].name, p.name])
-            raise BuildError(f"two chapters are numbered {n}: {first} and {second}")
+            raise BuildError(f"two {what} are numbered {n}: {first} and {second}")
         found[n] = p
+    return found
+
+
+def load_chapters(chapters_dir: Path) -> list[Chapter]:
+    """Return the chapters in number order, counting from 1. Each run of missing numbers becomes
+    one placeholder (`missing` True), so chapters 1, 2 and 9 give 1, 2 and "3–8", then 9."""
+    found = numbered_files(chapters_dir, "chapters")
 
     if not found:
         raise BuildError(f"no chapter files like 1-name.md in {chapters_dir}")
@@ -181,16 +187,15 @@ def check_chapters(chapters: Sequence[Chapter]):
         )
 
 
+def text_words(text: str) -> int:
+    """Count words of prose, skipping headings and blockquote markers."""
+    body = re.sub(r"^\s*>+", "", prose_lines(text), flags=re.MULTILINE)
+    return len(WORD_RE.findall(body))
+
+
 def count_words(chapters: Sequence[Chapter]) -> int:
-    """Count words in chapter prose, skipping headings and blockquote markers."""
-    total = 0
-    for ch in chapters:
-        if ch["missing"]:
-            continue
-        body = prose_lines(ch["text"])
-        body = re.sub(r"^\s*>+", "", body, flags=re.MULTILINE)
-        total += len(WORD_RE.findall(body))
-    return total
+    """Count words in chapter prose."""
+    return sum(text_words(ch["text"]) for ch in chapters if not ch["missing"])
 
 
 def page_estimate(words: int) -> int:

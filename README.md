@@ -78,6 +78,28 @@ Typography is handled for you: in the HTML and the manuscript, `--` becomes an e
 
 Scene breaks are `---`, `***` or `* * *` on their own line, with a blank line above.
 
+## Front and back matter
+
+Short untitled pages, such as a dedication or an epigraph, go in `front/` and `back/` beside
+`chapters/`, named the same way (`front/1-dedication.md`). The number only orders the files
+within a folder. The frontmatter can say what a page is:
+
+```markdown
+---
+type: epigraph
+by: Anne Morrow Lindbergh
+---
+The sea does not reward those who are too anxious.
+```
+
+`type` is `dedication` or `epigraph`; with none, the page is centred as written. `by` is the
+attribution under an epigraph.
+
+In the HTML each gets its own page and none is listed in the contents. The `.md` and outline
+include them too, and the stats table gives a story total and an all-text total. Word counts
+everywhere else are the story alone. The manuscript leaves them out unless you set
+`docx_matter = true` or pass `--matter`.
+
 ## Config
 
 Settings live in `ms.toml`: title, author, `out` (output directory), `outputs` (what a
@@ -120,6 +142,7 @@ src/ms/
   cli.py          argument parsing and dispatch (the only entry point)
   config.py       ms.toml + flags -> settings; output file naming
   chapters.py     find, load, check and count chapter files
+  matter.py       front and back matter pages
   quotes.py       straight -> curly quote logic (used by docx and lint)
   ui.py           terminal output (rich) and BuildError
   outputs/        one module per output: md, html, stats, docx; `ms build` lives in __init__

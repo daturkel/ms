@@ -93,7 +93,7 @@ section.chapter.active { display: block; }
 </div>
 <script>
 (function () {
-  // pages: the title page, then each chapter
+  // pages: the title page, front matter, each chapter, back matter
   var pages = Array.prototype.slice.call(document.querySelectorAll('.titlepage, section.chapter'));
   var tocItems = Array.prototype.slice.call(document.querySelectorAll('#sidebar li'));
   var prev = document.getElementById('prev'), next = document.getElementById('next');
@@ -103,8 +103,10 @@ section.chapter.active { display: block; }
     if (i < 0 || i >= pages.length) return;
     cur = i;
     pages.forEach(function (s, j) { s.classList.toggle('active', j === i); });
-    // pages[0] is the title page, which has no TOC entry
-    tocItems.forEach(function (li, j) { li.classList.toggle('current', j === i - 1); });
+    // only chapters have TOC entries, so match on the link rather than the position
+    tocItems.forEach(function (li) {
+      li.classList.toggle('current', li.querySelector('a').getAttribute('href') === '#' + pages[i].id);
+    });
     prev.disabled = i === 0;
     next.disabled = i === pages.length - 1;
     if (updateHash) history.replaceState(null, '', '#' + pages[i].id);

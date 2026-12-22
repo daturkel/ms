@@ -7,13 +7,14 @@ from datetime import datetime
 from pathlib import Path
 
 from ms.config import TEMPLATES
+from ms.matter import SECTIONS
 from ms.ui import BuildError, note, ok
 
 
 def cmd_clean(args: Namespace, root: Path):
     out = root / args.out
     target = out.resolve()
-    sources = [(root / p).resolve() for p in (args.chapters, args.snapshots, ".git")]
+    sources = [(root / p).resolve() for p in (args.chapters, *SECTIONS, args.snapshots, ".git")]
     keep = [root.resolve(), (root / args.config).resolve(), *sources]
     if args.template not in TEMPLATES:
         keep.append((root / args.template).resolve())
@@ -40,6 +41,7 @@ author = ""
 # name      = ""             # base name of the output files; default: slug of the title
 # outputs   = ["md", "html", "stats"]   # what a bare `ms build` makes (also: outline, docx)
 # snapshots = "snapshots"    # snapshot zips go here
+# docx_matter = false        # put front/ and back/ pages in the manuscript
 
 # Manuscript (.docx) title page and running header:
 # address     = ["123 Main St", "City, ST 12345"]

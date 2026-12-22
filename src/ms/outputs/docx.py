@@ -7,12 +7,15 @@ from typing import TYPE_CHECKING
 
 from ms.chapters import HR_RE, count_words, load, span
 from ms.config import output_path
+from ms.matter import Page, load_pages
 from ms.outputs.common import report
 from ms.quotes import smarten
 from ms.ui import warn
 
 if TYPE_CHECKING:  # python-docx is imported lazily in the functions that use it
+    from docx.document import Document
     from docx.enum.text import WD_PARAGRAPH_ALIGNMENT
+    from docx.section import Section
     from docx.styles.style import ParagraphStyle
     from docx.text.paragraph import Paragraph
 
@@ -137,6 +140,46 @@ def _page_number_field(par: "Paragraph"):
     par._p.append(fld)
 
 
+def add_matter(doc: "Document", pages: list[Page], break_first: bool):
+    """Front or back matter: each page on its own, centred (an epigraph indented), partway
+    down. `break_first` is False when a new section already starts the first page."""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.shared import Inches
+
+    for i, page in enumerate(pages):
+        kind = page["type"]
+        blocks = [(k, t) for k, t, _ in parse_blocks(page["text"])]
+        if kind == "epigraph" and page["by"]:
+            blocks.append(("by", f"— {page['by']}"))
+        for j, (block, text) in enumerate(blocks):
+            p = doc.add_paragraph()
+            pf = p.paragraph_format
+            pf.first_line_indent = Inches(0)
+            if kind == "epigraph":
+                pf.left_indent = pf.right_indent = Inches(1)
+                if block == "by":
+                    p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+            else:
+                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            add_inline(p, "#" if block == "break" else text)
+            if kind and block != "by":  # italics inside italics turn upright
+                for run in p.runs:
+                    run.italic = not run.italic
+            if j == 0:
+                pf.page_break_before = break_first or i > 0
+                pf.space_before = Inches(2.5)
+
+
+def new_section(doc: "Document") -> "Section":
+    """Start a new page with its own (empty) running header."""
+    from docx.enum.section import WD_SECTION
+
+    sec = doc.add_section(WD_SECTION.NEW_PAGE)
+    sec.different_first_page_header_footer = False
+    sec.header.is_linked_to_previous = False
+    return sec
+
+
 def cmd_docx(args: Namespace, root: Path):
     from docx import Document
     from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING, WD_TAB_ALIGNMENT
@@ -147,6 +190,9 @@ def cmd_docx(args: Namespace, root: Path):
     if skipped:
         warn(f"chapters {', '.join(skipped)} are not written; skipped in the manuscript")
     chapters = [c for c in chapters if not c["missing"]]
+    front, back = [], []
+    if args.docx_matter:
+        front, back = load_pages(root, "front"), load_pages(root, "back")
 
     byline = args.byline or args.author
     surname = args.surname or (byline.split()[-1] if byline else "")
@@ -185,13 +231,16 @@ def cmd_docx(args: Namespace, root: Path):
 
     _style_font(doc.styles["Header"])
 
-    # running header: Surname / Title / page
-    hp = sec.header.paragraphs[0]
-    hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    hp.paragraph_format.first_line_indent = Inches(0)
-    hp.paragraph_format.line_spacing_rule = WD_LINE_SPACING.SINGLE
-    hp.add_run(f"{surname} / {short_title} / " if surname else f"{short_title} / ")
-    _page_number_field(hp)
+    def running_header(section: "Section"):  # Surname / Title / page
+        hp = section.header.paragraphs[0]
+        hp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        hp.paragraph_format.first_line_indent = Inches(0)
+        hp.paragraph_format.line_spacing_rule = WD_LINE_SPACING.SINGLE
+        hp.add_run(f"{surname} / {short_title} / " if surname else f"{short_title} / ")
+        _page_number_field(hp)
+
+    if not front:  # otherwise the header starts after the front matter
+        running_header(sec)
 
     def single(par: "Paragraph", align: "WD_PARAGRAPH_ALIGNMENT | None" = None) -> "Paragraph":
         par.paragraph_format.line_spacing_rule = WD_LINE_SPACING.SINGLE
@@ -216,7 +265,19 @@ def cmd_docx(args: Namespace, root: Path):
     if byline:
         single(doc.add_paragraph(f"by {byline}"), WD_ALIGN_PARAGRAPH.CENTER)
 
+    if front:
+        add_matter(doc, front, break_first=True)
+        from docx.oxml import OxmlElement
+        from docx.oxml.ns import qn
+
+        body = new_section(doc)
+        running_header(body)
+        start = OxmlElement("w:pgNumType")
+        start.set(qn("w:start"), "2")  # as without front matter: the title page is page 1
+        body._sectPr.insert_element_before(start, "w:cols", "w:titlePg", "w:docGrid")
+
     # chapters
+    first_chapter_at = len(doc.paragraphs)
     for ch in chapters:
         blocks = parse_blocks(ch["text"])
         if blocks and blocks[0][0] == "h1":  # the chapter title is emitted below
@@ -246,6 +307,13 @@ def cmd_docx(args: Namespace, root: Path):
                 p.paragraph_format.space_before = Inches(2.5)  # same drop as a chapter heading
                 opening = False
             prev = (kind, group)
+
+    if front:  # the new section already starts a page; a second break would leave a blank one
+        doc.paragraphs[first_chapter_at].paragraph_format.page_break_before = False
+
+    if back:
+        new_section(doc)
+        add_matter(doc, back, break_first=False)
 
     doc.core_properties.title = args.title
     doc.core_properties.author = args.author
