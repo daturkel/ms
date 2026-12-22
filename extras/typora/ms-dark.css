@@ -63,6 +63,16 @@
 :is(section.chapter, #write) :is(th, td) { border: 1px solid var(--rule); padding: 0.4em 0.7em; }
 :is(section.chapter, #write) .footnote { font-size: 0.85em; color: var(--muted); }
 
+/* front and back matter: a short, untitled page, centred and set partway down */
+section.chapter.matter { padding-top: 20vh; text-align: center; }
+section.chapter.matter p { text-align: center; text-indent: 0; margin: 0 0 0.8em; }
+section.chapter.dedication { font-style: italic; }
+section.chapter.epigraph { font-style: italic; max-width: 26em; margin-inline: auto; }
+section.chapter.epigraph p { text-align: left; }
+section.chapter.epigraph p.by { text-align: right; font-style: normal; }
+/* italics inside italics turn upright */
+section.chapter:is(.dedication, .epigraph) em { font-style: normal; }
+
 /* Typora-only layer: maps our palette onto Typora's own variables (sidebar, file tree)
    and overrides Typora's defaults so chapters match the HTML build. */
 :root {

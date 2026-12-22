@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 from ms.chapters import count_words, load, page_estimate
 from ms.config import TEMPLATES, output_path, template_file
+from ms.matter import Page, load_pages, markdown_text
 from ms.outputs.common import report
 from ms.theme import THEME_BUTTON, shared, vars_css
 from ms.ui import BuildError, timestamp
@@ -50,6 +51,17 @@ def unique_heading_ids(body: str, used: set[str]) -> str:
     return body
 
 
+def page_section(md: "Markdown", page: Page, num: int, used_ids: set[str]) -> str:
+    """One front or back matter page. It is classed as a chapter so every layout pages it."""
+    md.reset()
+    body = unique_heading_ids(md.convert(markdown_text(page)), used_ids)
+    if page["type"] == "epigraph" and page["by"]:
+        md.reset()
+        body += f'\n<p class="by">— {inline_html(md, page["by"])}</p>'
+    cls = f"chapter matter {page['type'] or 'plain'}"
+    return f'<section id="{page["section"]}{num}" class="{cls}">\n{body}\n</section>'
+
+
 def cmd_html(args: Namespace, root: Path):
     import markdown
 
@@ -68,7 +80,18 @@ def cmd_html(args: Namespace, root: Path):
     )
     toc_items: list[str] = []
     sections: list[str] = []
+    matter = {section: load_pages(root, section) for section in ("front", "back")}
     used_ids = {"title", *(f"ch{ch['num']}" for ch in chapters)}  # taken by the page itself
+    used_ids |= {f"{s}{n}" for s, pages in matter.items() for n in range(1, len(pages) + 1)}
+
+    def add_pages(section: str):
+        for n, page in enumerate(matter[section], 1):
+            sections.append(page_section(md, page, n, used_ids))
+            if page["title"]:
+                link = f'<a href="#{section}{n}">{inline_html(md, page["title"])}</a>'
+                toc_items.append(f'<li class="matter">{link}</li>')
+
+    add_pages("front")
     for i, ch in enumerate(chapters):
         cid = f"ch{ch['num']}"
         cls = "chapter missing" if ch["missing"] else "chapter"
@@ -83,6 +106,8 @@ def cmd_html(args: Namespace, root: Path):
         label = inline_html(md, ch["label"])
         item_cls = ' class="missing"' if ch["missing"] else ""
         toc_items.append(f'<li{item_cls}><a href="#{cid}">{label}</a></li>')
+
+    add_pages("back")
 
     subs = {
         "title": html.escape(args.title),

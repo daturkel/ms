@@ -9,7 +9,7 @@ summary: The commands for daily use, namely watch, lint, snapshot and clean.
 ms watch
 ```
 
-builds the HTML, serves it on a local port and rebuilds and reloads the page whenever a chapter, the template or `ms.toml` changes. It tries port 8000 and uses the next free one if that’s busy. Use `--open` to open the browser for you, `--port` to choose the port and `--interval` to change how often it checks. Change `title`, `name` or `out` and you’ll need to restart it, because the preview server keeps serving the file name it started with. `ms watch` builds only the HTML unless you name other outputs.
+builds the HTML, serves it on a local port and rebuilds and reloads the page whenever a chapter, a front or back matter page, the template or `ms.toml` changes. It tries port 8000 and uses the next free one if that’s busy. Use `--open` to open the browser for you, `--port` to choose the port and `--interval` to change how often it checks. Change `title`, `name` or `out` and you’ll need to restart it, because the preview server keeps serving the file name it started with. `ms watch` builds only the HTML unless you name other outputs.
 
 ## Linting
 
@@ -25,7 +25,7 @@ reports problems and exits with status 1 if it finds any, so it works in scripts
 - double spaces between words
 - straight quotes that could be curled
 
-Quotes and spacing inside code are not counted. `ms lint --fix` curls the straight quotes in your chapter files, leaves frontmatter and code alone, and takes a snapshot first.
+Quotes and spacing inside code are not counted. `ms lint --fix` curls the straight quotes in your chapter, front and back matter files, leaves frontmatter, code, HTML and link syntax alone, and takes a snapshot first.
 
 ## Snapshots and cleaning
 
@@ -34,7 +34,7 @@ ms snapshot
 ms clean
 ```
 
-`ms snapshot` writes a timestamped zip of the whole project folder into `snapshots/`, leaving out the build output, earlier snapshots and the `.git` folder. `ms lint --fix` takes one by itself before it changes your files, and you can take one whenever you like. `ms clean` deletes the build folder.
+`ms snapshot` writes a timestamped zip of the whole project folder into `snapshots/`, leaving out the build output, earlier snapshots and the `.git` folder. `ms lint --fix` takes one by itself before it changes your files, and you can take one whenever you like. `ms clean` deletes the build folder, and refuses if `out` points somewhere that would take your own files with it.
 
 ## A workflow
 

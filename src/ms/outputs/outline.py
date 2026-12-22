@@ -5,8 +5,9 @@ from argparse import Namespace
 from collections.abc import Sequence
 from pathlib import Path
 
-from ms.chapters import Chapter, count_words, load, prose_lines, span
+from ms.chapters import Chapter, count_words, load, prose_lines, span, text_words
 from ms.config import output_path
+from ms.matter import Page, label, load_pages, shown_name
 from ms.outputs.common import report
 
 SENTENCE_RE = re.compile(r"(.+?[.!?…][\"'”’)\]]*)(?=\s|$)")
@@ -39,17 +40,38 @@ def outline_entry(ch: Chapter) -> str:
         return f"## {span(ch)}. *not written*"
     words = count_words([ch])
     heading = ch["title"] or "(untitled)"
-    if ch["summary"]:
-        summary = ch["summary"]
-    elif fallback := first_sentence(ch["text"]):
-        summary = f"*{fallback}*"  # not written by you: the chapter's opening sentence
-    else:
-        summary = "(no summary)"
+    summary = describe(ch["summary"], ch["text"])
     return f"## {span(ch)}. {heading}\n\n`{ch['path'].name}` · {words:,} words\n\n{summary}"
 
 
-def build_outline(args: Namespace, chapters: Sequence[Chapter]) -> str:
-    parts = [f"# {args.title}", NOTE, *(outline_entry(ch) for ch in chapters)]
+def describe(summary: str | None, text: str) -> str:
+    """The written summary, else the opening sentence in italics (not written by you)."""
+    if summary:
+        return summary
+    fallback = first_sentence(text)
+    return f"*{fallback}*" if fallback else "(no summary)"
+
+
+def page_entry(page: Page) -> str:
+    """A front or back matter page: no number, headed by what it is."""
+    words = text_words(page["text"])
+    summary = describe(page["summary"], page["text"])
+    return f"## {label(page)}\n\n`{shown_name(page)}` · {words:,} words\n\n{summary}"
+
+
+def build_outline(
+    args: Namespace,
+    chapters: Sequence[Chapter],
+    front: Sequence[Page] = (),
+    back: Sequence[Page] = (),
+) -> str:
+    parts = [
+        f"# {args.title}",
+        NOTE,
+        *(page_entry(p) for p in front),
+        *(outline_entry(ch) for ch in chapters),
+        *(page_entry(p) for p in back),
+    ]
     return "\n\n".join(parts) + "\n"
 
 
@@ -57,5 +79,6 @@ def cmd_outline(args: Namespace, root: Path):
     chapters = load(args, root)
     out = output_path(args, root, "md", "-outline")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(build_outline(args, chapters), encoding="utf-8")
+    front, back = load_pages(root, "front"), load_pages(root, "back")
+    out.write_text(build_outline(args, chapters, front, back), encoding="utf-8")
     report(chapters, out)

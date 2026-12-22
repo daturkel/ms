@@ -35,7 +35,7 @@ uv tool install .      # puts `ms` on your PATH (add --editable to hack on it)
 
 ```sh
 mkdir my-novel && cd my-novel
-ms init                 # writes ms.toml and chapters/1-first-chapter.md
+ms init                 # writes ms.toml, chapters/1-first-chapter.md, front/ and back/
 
 ms build                # the default outputs: md html stats
 ms build docx           # just the manuscript
@@ -77,6 +77,30 @@ Typography is handled for you: in the HTML and the manuscript, `--` becomes an e
 `---` an em dash, `*text*` and `_text_` are italic, and (in the manuscript) straight quotes are curled.
 
 Scene breaks are `---`, `***` or `* * *` on their own line, with a blank line above.
+
+## Front and back matter
+
+Short pages, such as a dedication or a note about the author, go in `front/` and `back/` beside
+`chapters/`, named the same way (`front/1-dedication.md`). The number only orders the files
+within a folder. The frontmatter can say what a page is:
+
+```markdown
+---
+type: epigraph
+by: Anne Morrow Lindbergh
+---
+The sea does not reward those who are too anxious.
+```
+
+`type` is `dedication` or `epigraph`; with none, the page is centred as written. `by` is the
+attribution under an epigraph. A dedication or epigraph keeps its line breaks as you type them;
+a page with no `type` joins wrapped lines, as chapters do.
+
+A page with no `type` may have a `# ` heading, and is then listed (without a number) in the
+contents; dedications and epigraphs are untitled. In the HTML each gets its own page. The `.md` and outline
+include them too, and the stats table gives a story total and an all-text total. Word counts
+everywhere else are the story alone. The manuscript leaves them out unless you set
+`docx_matter = true` or pass `--matter`.
 
 ## Config
 
@@ -120,6 +144,7 @@ src/ms/
   cli.py          argument parsing and dispatch (the only entry point)
   config.py       ms.toml + flags -> settings; output file naming
   chapters.py     find, load, check and count chapter files
+  matter.py       front and back matter pages
   quotes.py       straight -> curly quote logic (used by docx and lint)
   ui.py           terminal output (rich) and BuildError
   outputs/        one module per output: md, html, stats, docx; `ms build` lives in __init__

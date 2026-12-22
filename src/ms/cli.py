@@ -17,7 +17,12 @@ Usage: ms <command> [options]
 Chapter files are named like 1-foo.md, 2-bar.md, 4-baz.md. Numbers may be
 missing; each run of gaps becomes one placeholder chapter ("Chapter 5–8"). A chapter
 may start with a `---` YAML frontmatter block; `summary:` is shown in the outline output
-and nothing in it reaches the outputs. Source files are only ever modified by
+and nothing in it reaches the outputs.
+
+Short pages (a dedication, about the author) go in front/ and back/, named the same way,
+with an optional `type: dedication` or `type: epigraph` (plus `by:`) in the frontmatter.
+Other pages with a `# ` heading are listed in the contents.
+Source files are only ever modified by
 `ms lint --fix`.
 
 Run `ms <command>` from the book's directory (or pass --root). Options live in
@@ -56,6 +61,7 @@ def main():
     p = sub.add_parser("build", help="write outputs (default: md html stats)")
     p.add_argument("targets", nargs="*", metavar="output", help=outputs_help)
     p.set_defaults(fn=cmd_build)
+    builders = [p]
 
     p = sub.add_parser("watch", help="rebuild on every change and serve the HTML with live reload")
     p.add_argument("targets", nargs="*", metavar="output", help=outputs_help + " (default: html)")
@@ -69,6 +75,16 @@ def main():
         help="preview server port (default 8000; next free one if busy)",
     )
     p.add_argument("--open", action="store_true", help="open the preview in your browser")
+
+    builders.append(p)
+    for builder in builders:
+        builder.add_argument(
+            "--matter",
+            dest="docx_matter",
+            action="store_true",
+            default=None,  # fall back to ms.toml
+            help="include front and back matter in the docx",
+        )
 
     p = sub.add_parser("lint", help="report straight quotes and other problems; exits 1 if any")
     p.add_argument(

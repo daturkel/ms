@@ -12,6 +12,7 @@ from typing import Any
 from rich.text import Text
 
 from ms.config import output_path, resolve, template_file
+from ms.matter import SECTIONS
 from ms.outputs import build_outputs, pick_outputs
 from ms.ui import BuildError, clock, console, fail, note, reset_warnings
 
@@ -106,7 +107,9 @@ def cmd_watch(args: Namespace, root: Path, raw: dict[str, Any]):
     names = pick_outputs(args.targets, ["html"])
 
     def signature(a: Namespace) -> tuple[tuple[str, int], ...]:
-        paths = list((root / a.chapters).glob("*.md")) + [template_file(a, root), root / a.config]
+        folders = [root / a.chapters, *(root / s for s in SECTIONS)]
+        paths = [p for folder in folders for p in folder.glob("*.md")]
+        paths += [template_file(a, root), root / a.config]
         return tuple((str(p), p.stat().st_mtime_ns) for p in sorted(paths) if p.exists())
 
     server, port = start_server(root / args.out, output_path(args, root, "html").name, args.port)

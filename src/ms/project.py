@@ -7,13 +7,14 @@ from datetime import datetime
 from pathlib import Path
 
 from ms.config import TEMPLATES
+from ms.matter import SECTIONS
 from ms.ui import BuildError, note, ok
 
 
 def cmd_clean(args: Namespace, root: Path):
     out = root / args.out
     target = out.resolve()
-    sources = [(root / p).resolve() for p in (args.chapters, args.snapshots, ".git")]
+    sources = [(root / p).resolve() for p in (args.chapters, *SECTIONS, args.snapshots, ".git")]
     keep = [root.resolve(), (root / args.config).resolve(), *sources]
     if args.template not in TEMPLATES:
         keep.append((root / args.template).resolve())
@@ -40,6 +41,7 @@ author = ""
 # name      = ""             # base name of the output files; default: slug of the title
 # outputs   = ["md", "html", "stats"]   # what a bare `ms build` makes (also: outline, docx)
 # snapshots = "snapshots"    # snapshot zips go here
+# docx_matter = false        # put front/ and back/ pages in the manuscript
 
 # Manuscript (.docx) title page and running header:
 # address     = ["123 Main St", "City, ST 12345"]
@@ -63,7 +65,10 @@ def cmd_init(args: Namespace, root: Path):
     first = chapters / "1-first-chapter.md"
     if not first.exists():
         first.write_text("# First chapter\n\n", encoding="utf-8")
+    for section in SECTIONS:  # left empty: a placeholder page would end up in the book
+        (root / section).mkdir(exist_ok=True)
     ok(f"created {toml_path.name} and {args.chapters}/1-first-chapter.md")
+    note("front/ and back/ are for pages like a dedication or about the author (optional)")
     note("next: write something, then run `ms build` (or `ms watch`)")
 
 

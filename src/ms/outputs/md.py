@@ -9,6 +9,7 @@ from pathlib import Path
 
 from ms.chapters import Chapter, count_words, load, page_estimate, span
 from ms.config import output_path
+from ms.matter import Page, load_pages, markdown_text, shown_name
 from ms.outputs.common import report
 from ms.quotes import FENCE, INLINE_CODE_RE, mask
 from ms.ui import timestamp
@@ -93,28 +94,50 @@ def title_block(args: Namespace, chapters: Sequence[Chapter]) -> str:
     return "\n\n".join(lines)
 
 
-def build_markdown(chapters: Sequence[Chapter], header: str = "") -> str:
-    parts = [header] if header else []
-    # in one file, a label used by two chapters would point both at the same note
-    uses = Counter(label for ch in chapters for label in footnote_labels(ch["text"]))
+def build_markdown(
+    chapters: Sequence[Chapter],
+    header: str = "",
+    front: Sequence[Page] = (),
+    back: Sequence[Page] = (),
+) -> str:
+    texts = [page["text"] for page in (*front, *back)] + [ch["text"] for ch in chapters]
+    # in one file, a label used by two files would point both at the same note
+    uses = Counter(label for text in texts for label in footnote_labels(text))
     shared = {label for label, n in uses.items() if n > 1}
-    defined = Counter(label for ch in chapters for label in reference_labels(ch["text"]))
+    defined = Counter(label for text in texts for label in reference_labels(text))
     shared_refs = {label for label, n in defined.items() if n > 1}
+
+    def distinct(text: str, prefix: str) -> str:
+        own = shared_refs & reference_labels(text)
+        return rename_references(rename_footnotes(text, shared, prefix), own, prefix)
+
+    def matter(pages: Sequence[Page]) -> list[str]:
+        out = []
+        for n, page in enumerate(pages, 1):
+            text = distinct(markdown_text(page), f"{page['section']}{n}-")
+            if page["type"] == "epigraph" and page["by"]:
+                text += f"\n\n— {page['by']}"
+            out.append(f"<!-- {shown_name(page)} -->\n{text}")
+        return out
+
+    parts = [header] if header else []
+    parts += matter(front)
     for ch in chapters:
         path = ch["path"]
         if ch["missing"] or path is None:
             parts.append(placeholder_md(ch))
         else:
-            text = rename_footnotes(ch["text"], shared, f"ch{ch['num']}-")
-            own = shared_refs & reference_labels(ch["text"])
-            text = rename_references(text, own, f"ch{ch['num']}-")
+            text = distinct(ch["text"], f"ch{ch['num']}-")
             parts.append(f"<!-- chapter {ch['num']}: {path.name} -->\n{text}")
+    parts += matter(back)
     return "\n\n\n".join(parts) + "\n"
 
 
 def cmd_md(args: Namespace, root: Path):
     chapters = load(args, root)
+    front, back = load_pages(root, "front"), load_pages(root, "back")
     out = output_path(args, root, "md")
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(build_markdown(chapters, title_block(args, chapters)), encoding="utf-8")
+    book = build_markdown(chapters, title_block(args, chapters), front, back)
+    out.write_text(book, encoding="utf-8")
     report(chapters, out)

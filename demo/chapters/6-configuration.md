@@ -24,6 +24,7 @@ These feed the title page and the running header of the `.docx`:
 - `byline` is the name printed under the title, for when you publish under a pen name. It defaults to `author`.
 - `surname` is the name in the page header. It defaults to the last word of the byline.
 - `short_title` is the title in the page header. It defaults to the full title.
+- `docx_matter` puts the front and back matter pages in the manuscript. It is `false` by default, and `--matter` turns it on for one run.
 
 Without any contact details, ms still builds the manuscript but warns that the title page will be sparse.
 
