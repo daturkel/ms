@@ -74,3 +74,20 @@ def test_unknown_type_is_an_error(tmp_path: Path, capsys: pytest.CaptureFixture[
     with pytest.raises(SystemExit):
         run(tmp_path, "build")
     assert "unknown type" in capsys.readouterr().err
+
+
+def test_only_typed_pages_keep_line_breaks(tmp_path: Path):
+    write(
+        tmp_path,
+        **{
+            "front/1-ded": "---\ntype: dedication\n---\nFor one,\nand two.\n",
+            "back/1-note": "Wrapped\nprose.\n",
+        },
+    )
+    run(tmp_path, "build", "md", "html", "docx", "--matter")
+    assert "For one,<br />\nand two." in built(tmp_path, "t.html")
+    assert "Wrapped\nprose." in built(tmp_path, "t.html")
+    assert "For one,  \nand two." in built(tmp_path, "t.md")
+    doc = Document(str(tmp_path / "build" / "t.docx"))
+    texts = [p.text for p in doc.paragraphs]
+    assert "For one,\nand two." in texts and "Wrapped prose." in texts

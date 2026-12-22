@@ -93,7 +93,8 @@ The sea does not reward those who are too anxious.
 ```
 
 `type` is `dedication` or `epigraph`; with none, the page is centred as written. `by` is the
-attribution under an epigraph.
+attribution under an epigraph. A dedication or epigraph keeps its line breaks as you type them;
+a page with no `type` joins wrapped lines, as chapters do.
 
 In the HTML each gets its own page and none is listed in the contents. The `.md` and outline
 include them too, and the stats table gives a story total and an all-text total. Word counts

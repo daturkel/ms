@@ -9,7 +9,7 @@ from pathlib import Path
 
 from ms.chapters import Chapter, count_words, load, page_estimate, span
 from ms.config import output_path
-from ms.matter import Page, load_pages, shown_name
+from ms.matter import Page, load_pages, markdown_text, shown_name
 from ms.outputs.common import report
 from ms.quotes import FENCE, INLINE_CODE_RE, mask
 from ms.ui import timestamp
@@ -114,7 +114,7 @@ def build_markdown(
     def matter(pages: Sequence[Page]) -> list[str]:
         out = []
         for n, page in enumerate(pages, 1):
-            text = distinct(page["text"], f"{page['section']}{n}-")
+            text = distinct(markdown_text(page), f"{page['section']}{n}-")
             if page["type"] == "epigraph" and page["by"]:
                 text += f"\n\n— {page['by']}"
             out.append(f"<!-- {shown_name(page)} -->\n{text}")

@@ -22,11 +22,12 @@ if TYPE_CHECKING:  # python-docx is imported lazily in the functions that use it
 MS_FONT = "Times New Roman"
 
 
-def parse_blocks(text: str) -> list[tuple[str, str, int | None]]:
+def parse_blocks(text: str, joiner: str = " ") -> list[tuple[str, str, int | None]]:
     """Split chapter markdown into (kind, text, group) blocks.
 
     kinds: 'h1'..'h6' headings, 'para', 'quote', 'break' (scene break).
-    Soft-wrapped lines are joined. `group` separates distinct blockquotes."""
+    Soft-wrapped lines are joined with `joiner`
+    (a newline keeps them as line breaks). `group` separates distinct blockquotes."""
     blocks: list[tuple[str, str, int | None]] = []
     buf: list[str] = []
     qbuf: list[str] = []
@@ -34,12 +35,12 @@ def parse_blocks(text: str) -> list[tuple[str, str, int | None]]:
 
     def flush_p():
         if buf:
-            blocks.append(("para", " ".join(buf), None))
+            blocks.append(("para", joiner.join(buf), None))
             buf.clear()
 
     def flush_q():
         if qbuf:
-            blocks.append(("quote", " ".join(qbuf), group))
+            blocks.append(("quote", joiner.join(qbuf), group))
             qbuf.clear()
 
     for raw in text.splitlines():
@@ -148,7 +149,8 @@ def add_matter(doc: "Document", pages: list[Page], break_first: bool):
 
     for i, page in enumerate(pages):
         kind = page["type"]
-        blocks = [(k, t) for k, t, _ in parse_blocks(page["text"])]
+        joiner = "\n" if kind else " "  # a dedication or epigraph keeps its lines
+        blocks = [(k, t) for k, t, _ in parse_blocks(page["text"], joiner)]
         if kind == "epigraph" and page["by"]:
             blocks.append(("by", f"— {page['by']}"))
         for j, (block, text) in enumerate(blocks):

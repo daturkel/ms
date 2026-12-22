@@ -4,6 +4,7 @@ They live in front/ and back/, named like chapter files (1-dedication.md); the n
 orders the files within a folder. They are not chapters: no number, no contents entry, and
 their words are not part of the story's count."""
 
+import re
 from pathlib import Path
 from typing import Any, TypedDict
 
@@ -36,6 +37,14 @@ def label(page: Page) -> str:
 
 def shown_name(page: Page) -> str:
     return f"{page['section']}/{page['path'].name}"
+
+
+def markdown_text(page: Page) -> str:
+    """The page as markdown. A dedication or epigraph keeps its line breaks as typed (its lines
+    get markdown's two trailing spaces); an untyped page joins wrapped lines, as usual."""
+    if page["type"] is None:
+        return page["text"]
+    return re.sub(r"(?<=\S)[ \t]*\n(?=[ \t>]*\S)", "  \n", page["text"])
 
 
 def load_pages(root: Path, section: str) -> list[Page]:

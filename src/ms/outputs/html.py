@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 from ms.chapters import count_words, load, page_estimate
 from ms.config import TEMPLATES, output_path, template_file
-from ms.matter import Page, load_pages
+from ms.matter import Page, load_pages, markdown_text
 from ms.outputs.common import report
 from ms.theme import THEME_BUTTON, shared, vars_css
 from ms.ui import BuildError, timestamp
@@ -54,7 +54,7 @@ def unique_heading_ids(body: str, used: set[str]) -> str:
 def page_section(md: "Markdown", page: Page, num: int, used_ids: set[str]) -> str:
     """One front or back matter page. It is classed as a chapter so every layout pages it."""
     md.reset()
-    body = unique_heading_ids(md.convert(page["text"]), used_ids)
+    body = unique_heading_ids(md.convert(markdown_text(page)), used_ids)
     if page["type"] == "epigraph" and page["by"]:
         md.reset()
         body += f'\n<p class="by">— {inline_html(md, page["by"])}</p>'
