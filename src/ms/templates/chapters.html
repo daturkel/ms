@@ -110,7 +110,7 @@ section.chapter.active { display: block; }
     });
     prev.disabled = i === 0;
     next.disabled = i === pages.length - 1;
-    if (updateHash) history.replaceState(null, '', '#' + pages[i].id);
+    if (updateHash) try { history.replaceState(null, '', '#' + pages[i].id); } catch (e) {}   // refused in some embeds
     window.scrollTo(0, 0);
     document.dispatchEvent(new Event('ms:show'));   // for the notes script
   }

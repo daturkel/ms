@@ -199,7 +199,7 @@ section.chapter p { orphans: 2; widows: 2; }
     if (target === undefined) target = chapterFor(Math.max(start, 0), Math.min(start + up - 1, total - 1));
     var cur = anchors[target];
     Object.keys(tocItems).forEach(function (id) { tocItems[id].classList.toggle('current', id === cur.id); });
-    if (updateHash) history.replaceState(null, '', '#' + cur.id);
+    if (updateHash) try { history.replaceState(null, '', '#' + cur.id); } catch (e) {}   // refused in some embeds
     window.msPage = { start: start, up: up, step: step, noteWidth: noteWidth };
     document.dispatchEvent(new Event('ms:show'));   // for the notes script
   }
