@@ -43,7 +43,8 @@ li > .note-mark, li > p:first-child > .note-mark { margin-left: -2.5em; }   /* c
 .note-lit:not(.gloss) { background: color-mix(in srgb, var(--accent) 9%, transparent); }
 
 #toggle-notes { right: 3.4rem; color: var(--accent); }
-body.notes-off #toggle-notes { color: var(--muted); }
+#toggle-notes[hidden] { display: none; }
+body.notes-collapsed #toggle-notes { color: var(--muted); }
 
 #note-modal {
   width: min(30rem, 92vw); max-height: 80vh; padding: 1.6rem 2rem 1.4rem;
@@ -67,14 +68,14 @@ body.notes-off #toggle-notes { color: var(--muted); }
   #flow aside.note { display: none; }
   /* margin: the copies stand in for the notes in the text */
   body.notes-margin section.chapter aside.note { display: none; }
+  body.notes-inline section.chapter aside.note:not(.open) { display: none; }
   body.notes-margin .gloss { display: block; }
   body.notes-margin .gloss[hidden] { display: none; }
-  body.notes-margin .note-mark, body.notes-marks .note-mark { display: inline; }
-  body.notes-margin :is(main, #main) { padding-right: 244px; } /* kept when hidden, so nothing moves */
-  body.notes-off :is(aside.note, .gloss, .note-mark) { display: none !important; }
-  /* a narrow book shows only the mark, which opens the note */
-  body.notes-marks .note-mark { cursor: pointer; }
-  body.notes-marks .note-mark::after { content: ""; position: absolute; inset: -0.9em; }
+  body.notes-margin :is(main, #main) { padding-right: 244px; }   /* kept when collapsed, so nothing moves */
+  :is(body.notes-margin, body.notes-marks, body.notes-inline) .note-mark { display: inline; }
+  /* a mark is a button only when its note isn't already showing */
+  .note-mark.live { cursor: pointer; }
+  .note-mark.live::after { content: ""; position: absolute; inset: -0.9em; }
   body.notes-marks #sheet { z-index: 6; }   /* above the page-turn strips, so marks can be tapped */
   body.notes-margin .turn { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 0.4rem; }
 }

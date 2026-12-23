@@ -39,9 +39,9 @@ A note is a GitHub-style alert at the left margin, with any type you like:
 Here are two real ones, which you can see because this demo sets `notes = true`:
 
 > [!NOTE]
-> This is a writer’s note. It sits in the margin when the window is wide enough; press `n` to hide it.
+> This is a writer’s note. It sits in the margin when the window is wide enough; press `n` to collapse it to a mark.
 
-Notes are left out of every output and the word counts. `ms build --notes` and `ms watch --notes` show them: in the margin of the HTML (press `n` to hide them), and a comment in the manuscript. Set `notes = true` in `ms.toml` to do that every time. `ms build notes` collects them all, with their files and line numbers, into `build/<name>-notes.md`.
+Notes are left out of every output and the word counts. `ms build --notes` and `ms watch --notes` show them: in the margin of the HTML, or behind a ※ on a narrow screen, and a comment in the manuscript. Set `notes = true` in `ms.toml` to do that every time. `ms build notes` collects them all, with their files and line numbers, into `build/<name>-notes.md`.
 
 > [!TODO]
 > A longer note can hold a list:

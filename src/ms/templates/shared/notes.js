@@ -1,5 +1,6 @@
-// Writer's notes in the margin. A wide window gets a copy of each note beside its paragraph;
-// a narrow one leaves the note between the paragraphs or, in the book layout, shows only a mark.
+// Writer's notes. Where there is room, each note gets a copy in the margin beside its paragraph.
+// Otherwise, or when collapsed, it is a mark: the book layout opens it in a modal, so its pages
+// never re-flow, and the scrolling layouts open it in place.
 (function () {
   var notes = Array.prototype.slice.call(document.querySelectorAll('aside.note'));
   if (!notes.length) return;
@@ -41,7 +42,7 @@
       mark.className = 'note-mark';
       mark.textContent = '\u203b';
       host.prepend(mark);
-      group = { host: host, section: note.closest('section'), mark: mark, glosses: [] };
+      group = { host: host, section: note.closest('section'), mark: mark, notes: [], glosses: [] };
       byHost.set(host, group);
       groups.push(group);
     }
@@ -50,6 +51,7 @@
     gloss.innerHTML = '<span class="m" aria-hidden="true"></span><div class="t">' + note.innerHTML + '</div>';
     gloss.querySelector('.m').textContent = '\u203b';
     gloss.hidden = true;
+    group.notes.push(note);
     group.glosses.push(gloss);
   });
 
@@ -93,17 +95,36 @@
     action();
   }
 
+  var margin, allOpen;   // whether there is a margin here, and whether notes start out open
+  function key() { return margin ? 'notes-wide' : 'notes-narrow'; }   // remembered separately
+  function isOpen(group) { return group.open === undefined ? allOpen : group.open; }
+
+  // what clicking a mark does; nothing when its note is already beside it
+  function actionFor(group) {
+    if (sheet) {
+      if (margin && allOpen) return null;
+      return function () { open(group.glosses, group.host); };
+    }
+    if (margin && allOpen) return null;
+    return function () {
+      var before = group.mark.getBoundingClientRect().top;
+      group.open = !isOpen(group);
+      place();
+      // a note opening above its paragraph shouldn't move what you just clicked
+      window.scrollBy(0, group.mark.getBoundingClientRect().top - before);
+    };
+  }
+
   groups.forEach(function (group) {
     function light(on) {
       group.host.classList.toggle('note-lit', on);
     }
-    function show() {
-      if (body.classList.contains('notes-marks')) open(group.glosses, group.host);
+    function act() {
+      var action = actionFor(group);
+      if (action) action();
     }
-    group.mark.addEventListener('click', show);
-    group.mark.addEventListener('keydown', function (e) {
-      if (body.classList.contains('notes-marks')) pressed(e, show);
-    });
+    group.mark.addEventListener('click', act);
+    group.mark.addEventListener('keydown', function (e) { if (actionFor(group)) pressed(e, act); });
     group.mark.onmouseenter = function () { group.glosses.forEach(function (g) { g.classList.add('note-lit'); }); };
     group.mark.onmouseleave = function () { group.glosses.forEach(function (g) { g.classList.remove('note-lit'); }); };
     group.glosses.forEach(function (gloss) {
@@ -167,27 +188,62 @@
     groups.forEach(function (group) { group.glosses.forEach(function (g) { g.hidden = true; }); });
   }
 
-  function setMode(margin, marks) {
+  var button = document.createElement('button');
+  button.className = 'tool';
+  button.id = 'toggle-notes';
+  button.title = 'Open or collapse all notes (n)';
+  button.setAttribute('aria-label', 'Open or collapse all notes');
+  button.textContent = '\u203b';
+  button.onclick = function () {
+    try { localStorage.setItem(key(), allOpen ? 'collapsed' : 'open'); } catch (e) {}
+    allOpen = !allOpen;
+    groups.forEach(function (group) { delete group.open; });
+    place(true);
+  };
+  body.appendChild(button);
+
+  // work out what this width allows; `keep` holds on to the choice just made with the button
+  function setMode(hasMargin, keep) {
+    if (hasMargin !== margin) {
+      groups.forEach(function (group) { delete group.open; });
+      margin = hasMargin;
+      keep = false;
+    }
+    if (!keep) {
+      var saved = null;
+      try { saved = localStorage.getItem(key()); } catch (e) {}
+      allOpen = saved ? saved === 'open' : margin;
+    }
+    var marks = !!sheet && !(margin && allOpen);   // book marks that open the modal
     body.classList.toggle('notes-margin', margin);
     body.classList.toggle('notes-marks', marks);
+    body.classList.toggle('notes-inline', !sheet && !margin);
+    body.classList.toggle('notes-collapsed', !allOpen);
+    button.hidden = !!sheet && !margin;   // a narrow book has nothing to open out
+    button.setAttribute('aria-pressed', String(allOpen));
     groups.forEach(function (group) {
-      if (marks) {
+      var live = !!actionFor(group);
+      group.mark.classList.toggle('live', live);
+      if (live) {
         group.mark.tabIndex = 0;
         group.mark.setAttribute('role', 'button');
         group.mark.setAttribute('aria-label', 'Show note');
       } else {
         ['tabindex', 'role', 'aria-label'].forEach(function (a) { group.mark.removeAttribute(a); });
       }
+      if (live && !sheet) group.mark.setAttribute('aria-expanded', String(isOpen(group)));
+      else group.mark.removeAttribute('aria-expanded');
+      group.notes.forEach(function (note) { note.classList.toggle('open', !margin && isOpen(group)); });
     });
   }
 
   // book layout: the notes sit on the desk, beside the pages now showing
-  function placeBook() {
+  function placeBook(keep) {
     var state = window.msPage;
     if (!state) return;
-    setMode(state.noteWidth > 0, !state.noteWidth);
+    setMode(state.noteWidth > 0, keep === true);
     hideGlosses();
-    if (!state.noteWidth) return;
+    if (!margin || !allOpen) return;
     var box = sheet.getBoundingClientRect(), pages = flow.getBoundingClientRect();
     var clipTop = document.getElementById('clip').getBoundingClientRect().top - box.top;
     var sides = { left: [], right: [] };
@@ -212,10 +268,10 @@
   }
 
   // chapters and scroll layouts: the notes go in a margin beside the column of text
-  function placeFlow() {
-    setMode(main.clientWidth >= 900, false);
+  function placeFlow(keep) {
+    setMode(main.clientWidth >= 900, keep === true);
     hideGlosses();
-    if (!body.classList.contains('notes-margin')) return;
+    if (!margin) return;
     var style = getComputedStyle(main), outer = main.getBoundingClientRect();
     var rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     var content = main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
@@ -223,7 +279,7 @@
     var sections = new Map();
     groups.forEach(function (group) {
       var section = group.section;
-      if (!section.getClientRects().length) return;   // a chapter that isn't showing
+      if (!section.getClientRects().length || !isOpen(group)) return;   // not showing
       var box = section.getBoundingClientRect();
       section.style.position = 'relative';
       group.glosses.forEach(function (gloss) {
@@ -246,33 +302,15 @@
   }
 
   var place = sheet && flow ? placeBook : placeFlow;
-  var button = document.createElement('button');
-  button.className = 'tool';
-  button.id = 'toggle-notes';
-  button.title = 'Show or hide notes (n)';
-  button.setAttribute('aria-label', 'Show or hide notes');
-  button.setAttribute('aria-pressed', 'true');
-  button.textContent = '\u203b';
-  button.onclick = function () {
-    setHidden(!body.classList.contains('notes-off'));
-    try { localStorage.setItem('notes', body.classList.contains('notes-off') ? 'off' : 'on'); } catch (e) {}
-    place();
-  };
-  function setHidden(off) {
-    body.classList.toggle('notes-off', off);
-    button.setAttribute('aria-pressed', String(!off));
-  }
-  try { if (localStorage.getItem('notes') === 'off') setHidden(true); } catch (e) {}   // remembered
-  body.appendChild(button);
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'n' && !e.metaKey && !e.ctrlKey && !e.altKey) button.click();
+    if (e.key === 'n' && !e.metaKey && !e.ctrlKey && !e.altKey && !button.hidden) button.click();
   });
 
-  document.addEventListener('ms:show', place);
+  document.addEventListener('ms:show', function () { place(); });
   if (!sheet && main) {
     // the window resizing, or the contents sidebar opening and closing
-    new ResizeObserver(function () { requestAnimationFrame(place); }).observe(main);
+    new ResizeObserver(function () { requestAnimationFrame(function () { place(); }); }).observe(main);
   }
   place();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { place(); });
 })();
