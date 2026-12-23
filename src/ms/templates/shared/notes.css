@@ -12,6 +12,11 @@ section.chapter aside.note.note p, .gloss p, #note-modal .entry p {
 }
 .note-type + p, section.chapter aside.note.note .note-type + p { display: inline; }
 aside.note :is(ul, ol), .gloss :is(ul, ol), #note-modal .entry :is(ul, ol) { margin: 0.3em 0 0; padding-left: 1.3em; }
+/* code stands upright inside the italic, as the same chip as in the text */
+:is(aside.note, .gloss, #note-modal .entry) code {
+  font: normal 0.9em ui-monospace, Menlo, Consolas, monospace;
+  background: rgba(128, 128, 128, 0.15); padding: 0.05em 0.3em; border-radius: 3px;
+}
 
 /* between the paragraphs */
 section.chapter aside.note { position: relative; margin: 0.8em 0 0.8em 1.5em; }
