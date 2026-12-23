@@ -11,10 +11,9 @@ from ms.chapters import Chapter, count_words, load, page_estimate, span
 from ms.config import output_path
 from ms.matter import Page, markdown_text, shown_name, visible_pages
 from ms.outputs.common import report
-from ms.quotes import FENCE, INLINE_CODE_RE, mask
+from ms.quotes import CODE_RE, mask
 from ms.ui import timestamp
 
-CODE_RE = re.compile(f"{FENCE}|{INLINE_CODE_RE.pattern}", re.MULTILINE)
 FOOTNOTE_RE = re.compile(r"\[\^([^\]\s]+)\]")
 
 
@@ -99,6 +98,7 @@ def build_markdown(
     header: str = "",
     front: Sequence[Page] = (),
     back: Sequence[Page] = (),
+    notes: bool = False,
 ) -> str:
     texts = [page["text"] for page in (*front, *back)] + [ch["text"] for ch in chapters]
     # in one file, a label used by two files would point both at the same note
@@ -114,7 +114,7 @@ def build_markdown(
     def matter(pages: Sequence[Page]) -> list[str]:
         out = []
         for n, page in enumerate(pages, 1):
-            text = distinct(markdown_text(page), f"{page['section']}{n}-")
+            text = distinct(markdown_text(page, notes), f"{page['section']}{n}-")
             if page["type"] == "epigraph" and page["by"]:
                 text += f"\n\n— {page['by']}"
             out.append(f"<!-- {shown_name(page)} -->\n{text}")
@@ -127,7 +127,7 @@ def build_markdown(
         if ch["missing"] or path is None:
             parts.append(placeholder_md(ch))
         else:
-            text = distinct(ch["text"], f"ch{ch['num']}-")
+            text = distinct(ch["raw" if notes else "text"], f"ch{ch['num']}-")
             parts.append(f"<!-- chapter {ch['num']}: {path.name} -->\n{text}")
     parts += matter(back)
     return "\n\n\n".join(parts) + "\n"
@@ -139,6 +139,6 @@ def cmd_md(args: Namespace, root: Path):
     front, back = visible_pages(root, "front"), visible_pages(root, "back")
     out = output_path(args, root, "md")
     out.parent.mkdir(parents=True, exist_ok=True)
-    book = build_markdown(chapters, title_block(args, chapters), front, back)
+    book = build_markdown(chapters, title_block(args, chapters), front, back, args.notes)
     out.write_text(book, encoding="utf-8")
     report(every, out)

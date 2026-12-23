@@ -26,6 +26,7 @@ DEFAULTS: dict[str, Any] = {
     "surname": "",  # page header; defaults to last word of byline
     "short_title": "",  # page header; defaults to title
     "docx_matter": False,  # put front and back matter in the manuscript
+    "notes": False,  # show writer's notes in html, md and docx
     "address": [],  # list of lines (or one string)
     "email": "",
     "phone": "",

@@ -34,6 +34,8 @@ body.sidebar-open #sidebar { display: block; }
 /* only the current page (title page or chapter) is shown */
 .titlepage, section.chapter { display: none; }
 section.chapter.active { display: block; }
+/* a #chapter address lands at the top of the page, not at the section below #main's padding */
+section.chapter { scroll-margin-top: 3rem; }
 .titlepage.active {
   display: flex; flex-direction: column; justify-content: center; align-items: center;
   min-height: 70vh; text-align: center;
@@ -67,6 +69,7 @@ section.chapter.active { display: block; }
 <script>
 {{theme_js}}
 </script>
+{{notes_style}}
 </head>
 <body>
 <button class="tool" id="toggle-sidebar" title="Toggle contents" aria-label="Toggle contents">&#9776;</button>
@@ -109,8 +112,9 @@ section.chapter.active { display: block; }
     });
     prev.disabled = i === 0;
     next.disabled = i === pages.length - 1;
-    if (updateHash) history.replaceState(null, '', '#' + pages[i].id);
+    if (updateHash) try { history.replaceState(null, '', '#' + pages[i].id); } catch (e) {}   // refused in some embeds
     window.scrollTo(0, 0);
+    document.dispatchEvent(new Event('ms:show'));   // for the notes script
   }
   function fromHash() {
     var id = location.hash.slice(1);
@@ -144,5 +148,6 @@ section.chapter.active { display: block; }
   fromHash();
 })();
 </script>
+{{notes_script}}
 </body>
 </html>

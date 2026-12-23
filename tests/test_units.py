@@ -30,6 +30,7 @@ def make_chapter(num: int, text: str) -> Chapter:
         "last": num,
         "path": Path(f"{num}-x.md"),
         "text": text,
+        "raw": text,
         "title": label,
         "label": label,
         "summary": None,

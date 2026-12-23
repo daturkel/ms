@@ -2,3 +2,4 @@
 title   = "ms"
 name    = "index"          # build/index.html, so Pages serves it at the site root
 outputs = ["html"]
+notes   = true           # show the writer's notes, to demonstrate them

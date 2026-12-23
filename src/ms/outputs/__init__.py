@@ -7,6 +7,7 @@ from pathlib import Path
 from ms.outputs.docx import cmd_docx
 from ms.outputs.html import cmd_html
 from ms.outputs.md import cmd_md
+from ms.outputs.notes import cmd_notes
 from ms.outputs.outline import cmd_outline
 from ms.outputs.stats import cmd_stats
 from ms.ui import BuildError
@@ -16,6 +17,7 @@ OUTPUTS: dict[str, Callable[[Namespace, Path], None]] = {
     "html": cmd_html,
     "stats": cmd_stats,
     "outline": cmd_outline,
+    "notes": cmd_notes,
     "docx": cmd_docx,
 }
 

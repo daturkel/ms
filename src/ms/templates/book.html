@@ -93,6 +93,7 @@ section.chapter p { orphans: 2; widows: 2; }
 <script>
 {{theme_js}}
 </script>
+{{notes_style}}
 </head>
 <body>
 <button class="tool" id="toggle-contents" title="Contents" aria-label="Contents">&#9776;</button>
@@ -136,6 +137,8 @@ section.chapter p { orphans: 2; widows: 2; }
 
   var GAP = 56, PAD_X = 32, PAD_Y = 36;
   var up = 1, step = 1, total = 1, start = 0;
+  var noteWidth = 0;   // room left beside the sheet for writer's notes
+  var hasNotes = !!document.querySelector('aside.note');
   var starts = [];   // page on which each anchor begins
   var jump;          // anchor index of the last explicit jump; cleared when you turn a page
 
@@ -147,6 +150,10 @@ section.chapter p { orphans: 2; widows: 2; }
     up = w >= 1000 ? 2 : 1;
     var room = w - 2 * PAD_X - (up === 2 ? GAP : 0) - (up === 2 ? 120 : 16);
     var pageW = Math.floor(Math.min(520, room / up));
+    // notes go beside the sheet only where a spread of full-size pages leaves room for them,
+    // so that widening the window never narrows the pages
+    var spare = Math.floor((w - (2 * 520 + GAP + 2 * PAD_X)) / 2) - 34;
+    noteWidth = hasNotes && spare >= 120 ? Math.min(190, spare) : 0;
     var pageH = Math.floor(Math.min(780, h - 2 * PAD_Y - 80));
     setVar('--up', String(up));
     setVar('--page-w', pageW); setVar('--page-h', pageH); setVar('--gap', GAP);
@@ -194,7 +201,9 @@ section.chapter p { orphans: 2; widows: 2; }
     if (target === undefined) target = chapterFor(Math.max(start, 0), Math.min(start + up - 1, total - 1));
     var cur = anchors[target];
     Object.keys(tocItems).forEach(function (id) { tocItems[id].classList.toggle('current', id === cur.id); });
-    if (updateHash) history.replaceState(null, '', '#' + cur.id);
+    if (updateHash) try { history.replaceState(null, '', '#' + cur.id); } catch (e) {}   // refused in some embeds
+    window.msPage = { start: start, up: up, step: step, noteWidth: noteWidth };
+    document.dispatchEvent(new Event('ms:show'));   // for the notes script
   }
 
   function goToId(id, updateHash) {
@@ -231,7 +240,7 @@ section.chapter p { orphans: 2; widows: 2; }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey)) { e.preventDefault(); turn(-1); }
     else if (e.key === 'Home') { jump = undefined; show(0, true); }
     else if (e.key === 'End') { jump = undefined; show(total, true); }
-    else if (e.key === 'Escape') contents.hidden = true;
+    else if (e.key === 'Escape') { contents.hidden = true; }
   });
   var touchX = null;
   document.addEventListener('touchstart', function (e) { touchX = e.touches[0].clientX; }, { passive: true });
@@ -256,5 +265,6 @@ section.chapter p { orphans: 2; widows: 2; }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
 })();
 </script>
+{{notes_script}}
 </body>
 </html>

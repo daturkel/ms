@@ -42,6 +42,7 @@ author = ""
 # outputs   = ["md", "html", "stats"]   # what a bare `ms build` makes (also: outline, docx)
 # snapshots = "snapshots"    # snapshot zips go here
 # docx_matter = false        # put front/ and back/ pages in the manuscript
+# notes       = false        # show your `> [!TODO]` notes in html, md and docx
 
 # Manuscript (.docx) title page and running header:
 # address     = ["123 Main St", "City, ST 12345"]

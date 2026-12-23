@@ -83,6 +83,22 @@ Typography is handled for you: in the HTML and the manuscript, `--` becomes an e
 
 Scene breaks are `---`, `***` or `* * *` on their own line, with a blank line above.
 
+## Writer's notes
+
+A note to yourself is a GitHub-style alert at the left margin. The type is any word you like:
+
+```markdown
+> [!TODO]
+> Is the storm before or after the funeral?
+```
+
+Notes stay out of every output and the word counts. To see them, pass `--notes` to `ms build` or
+`ms watch`, or set `notes = true` in `ms.toml`: the HTML puts them in the margin, or collapses
+them to a ※ mark that opens them where there is no room (`n` opens or collapses them all), the `.md` keeps them as written, and the manuscript turns them into Word comments.
+`ms build notes` writes `build/<name>-notes.md`, every note with its file and line. `ms lint`
+warns about a TODO or FIXME left in the text, and about a note inside a list or quote, which is
+not recognised.
+
 ## Front and back matter
 
 Short pages, such as a dedication or a note about the author, go in `front/` and `back/` beside
@@ -137,7 +153,9 @@ palettes (`theme.py`), so changing the style once changes every layout.
 ## Extras
 
 `extras/typora/` has light and dark Typora themes (`ms.css`, `ms-dark.css`) built from that same
-styling, so the editor matches the HTML. Copy them into Typora's themes folder (Preferences >
+styling, so the editor matches the HTML. They are for Typora 1. Writer's notes are styled too, once
+"GitHub Style Alert" is on in Preferences > Markdown; Typora only knows NOTE, TIP, IMPORTANT,
+WARNING and CAUTION, so other types look like ordinary quotations there. Copy them into Typora's themes folder (Preferences >
 Appearance > Open Theme Folder) and pick them from the Themes menu. They are generated and
 committed; after changing a template or palette, run `uv run python scripts/build_extras.py`
 (a test fails if they go stale).

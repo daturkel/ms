@@ -27,6 +27,30 @@ reports problems and exits with status 1 if it finds any, so it works in scripts
 
 Quotes and spacing inside code are not counted. `ms lint --fix` curls the straight quotes in your chapter, front and back matter files, leaves frontmatter, code, HTML and link syntax alone, and takes a snapshot first.
 
+## Notes to yourself
+
+A note is a GitHub-style alert at the left margin, with any type you like:
+
+```markdown
+> [!TODO]
+> Is the storm before or after the funeral?
+```
+
+Here are two real ones, which you can see because this demo sets `notes = true`:
+
+> [!NOTE]
+> This is a writer’s note. It sits in the margin when the window is wide enough; press `n` to collapse it to a mark.
+
+Notes are left out of every output and the word counts. `ms build --notes` and `ms watch --notes` show them: in the margin of the HTML, or behind a ※ on a narrow screen, and a comment in the manuscript. Set `notes = true` in `ms.toml` to do that every time. `ms build notes` collects them all, with their files and line numbers, into `build/<name>-notes.md`.
+
+> [!TODO]
+> A longer note can hold a list:
+>
+> - anything markdown can do
+> - any type you like, not only NOTE and TODO
+
+`ms lint` warns about a `TODO` or `FIXME` left in the text, and about a note inside a list or another quotation, which ms doesn’t recognise and would print.
+
 ## Snapshots and cleaning
 
 ```sh

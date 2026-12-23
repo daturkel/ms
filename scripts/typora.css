@@ -29,3 +29,24 @@ body { font-family: var(--font); line-height: var(--lh); }
   font-family: ui-monospace, Menlo, Consolas, monospace;
   background: rgba(128, 128, 128, 0.12);
 }
+
+/* writer's notes (> [!NOTE] and friends), styled like the margin notes of the HTML build.
+   Typora 1 needs "GitHub Style Alert" switched on, and only knows NOTE, TIP, IMPORTANT, WARNING
+   and CAUTION: other types, such as TODO, show as ordinary quotations. */
+#write blockquote.md-alert {
+  position: relative; margin: 0.8em 0 0.8em 1.5em; padding: 0; border: 0; background: none;
+  font-size: 0.8rem; font-style: italic; line-height: 1.45; text-align: left;
+  color: color-mix(in srgb, var(--fg) 66%, var(--bg));
+}
+#write blockquote.md-alert::before {
+  content: "\203b"; position: absolute; left: -1.35em; top: 0.15em;
+  color: var(--accent); font-style: normal;
+}
+#write blockquote.md-alert p { margin: 0 0 0.3em; text-indent: 0; }
+#write blockquote.md-alert :is(.md-alert-text, .md-alert-text-container) {
+  color: var(--accent); font-size: inherit; font-weight: 400; font-style: normal;
+  font-variant: small-caps; text-transform: lowercase; letter-spacing: 0.07em;
+}
+#write blockquote.md-alert .md-alert-text svg { display: none; }
+/* as in the book, a note between two paragraphs doesn't take away the second one's indent */
+#write > p + blockquote.md-alert + p { text-indent: var(--indent); }
