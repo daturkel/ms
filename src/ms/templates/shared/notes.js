@@ -254,10 +254,15 @@
   button.setAttribute('aria-pressed', 'true');
   button.textContent = '\u203b';
   button.onclick = function () {
-    var off = body.classList.toggle('notes-off');
-    button.setAttribute('aria-pressed', String(!off));
+    setHidden(!body.classList.contains('notes-off'));
+    try { localStorage.setItem('notes', body.classList.contains('notes-off') ? 'off' : 'on'); } catch (e) {}
     place();
   };
+  function setHidden(off) {
+    body.classList.toggle('notes-off', off);
+    button.setAttribute('aria-pressed', String(!off));
+  }
+  try { if (localStorage.getItem('notes') === 'off') setHidden(true); } catch (e) {}   // remembered
   body.appendChild(button);
   document.addEventListener('keydown', function (e) {
     if (e.key === 'n' && !e.metaKey && !e.ctrlKey && !e.altKey) button.click();

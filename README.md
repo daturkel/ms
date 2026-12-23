@@ -153,7 +153,9 @@ palettes (`theme.py`), so changing the style once changes every layout.
 ## Extras
 
 `extras/typora/` has light and dark Typora themes (`ms.css`, `ms-dark.css`) built from that same
-styling, so the editor matches the HTML. Copy them into Typora's themes folder (Preferences >
+styling, so the editor matches the HTML. They are for Typora 1. Writer's notes are styled too, once
+"GitHub Style Alert" is on in Preferences > Markdown; Typora only knows NOTE, TIP, IMPORTANT,
+WARNING and CAUTION, so other types look like ordinary quotations there. Copy them into Typora's themes folder (Preferences >
 Appearance > Open Theme Folder) and pick them from the Themes menu. They are generated and
 committed; after changing a template or palette, run `uv run python scripts/build_extras.py`
 (a test fails if they go stale).
