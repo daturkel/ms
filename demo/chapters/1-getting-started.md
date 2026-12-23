@@ -1,7 +1,26 @@
 ---
-summary: Install ms, create a book, write in it and see it in a browser.
+summary: What ms does, installing it, and a first book from start to finish.
 ---
 # Getting started
+
+ms is a command-line tool that compiles a folder of markdown files into a book. You write one file per chapter. ms builds an HTML book you can read in a browser, a Word manuscript in standard submission format, a single markdown file, word counts, an outline and a list of your notes to yourself.
+
+A small book looks like this:
+
+```
+my-novel/
+  ms.toml              settings: title, author, and so on
+  chapters/
+    1-arrival.md
+    2-the-letter.md
+  front/               optional: dedication, epigraph
+  back/                optional: about the author
+  build/               what ms makes; safe to delete
+```
+
+Your files are the only source. Everything in `build/` is regenerated from them, so don’t edit anything there. One command changes your own files, `ms lint --fix`, and it takes a backup first.
+
+This manual is itself an ms book, built from the [`demo/` folder](https://github.com/daturkel/ms/tree/main/demo) in the `chapters` layout.
 
 ## Install
 

@@ -1,5 +1,5 @@
 ---
-summary: Finding problems with lint, curling quotes, taking snapshots and deleting the build folder.
+summary: Lint, curling quotes, snapshots and cleaning.
 ---
 # Checking and backups
 

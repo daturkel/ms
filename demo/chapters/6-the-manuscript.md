@@ -1,5 +1,5 @@
 ---
-summary: The Word document in standard manuscript format, its title page and header, and the settings that fill them.
+summary: The Word document in standard manuscript format.
 ---
 # The manuscript
 
@@ -19,7 +19,7 @@ The word count on the title page is rounded to the nearest hundred. Hidden chapt
 
 Publications differ, so check their guidelines. ms has no settings for font or spacing; change those in Word.
 
-See [Text and formatting](#ch4) for the markdown the manuscript does not convert.
+See [Text and formatting](#text-and-formatting) for the markdown the manuscript does not convert.
 
 ## Title page and header
 
@@ -43,6 +43,6 @@ To submit under a pen name, set `byline` to the pen name. The contact block stil
 
 Without an author and at least one contact detail, ms builds the manuscript and warns that the title page is sparse.
 
-## Extras
+## Front matter and notes
 
-`ms build docx --matter` includes [front and back matter](#ch5). `ms build docx --notes` turns [writer’s notes](#ch7) into Word comments.
+`ms build docx --matter` includes [front and back matter](#front-and-back-matter). `ms build docx --notes` turns [writer’s notes](#writers-notes) into Word comments.
