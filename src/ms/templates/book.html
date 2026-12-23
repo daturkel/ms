@@ -148,10 +148,12 @@ section.chapter p { orphans: 2; widows: 2; }
   function layout() {
     var w = window.innerWidth, h = window.innerHeight;
     up = w >= 1000 ? 2 : 1;
-    noteWidth = hasNotes && w >= 1280 ? Math.round(Math.min(190, Math.max(140, w * 0.11))) : 0;
-    var desk = noteWidth ? 2 * (noteWidth + 38) : (up === 2 ? 120 : 16);
-    var room = w - 2 * PAD_X - (up === 2 ? GAP : 0) - desk;
+    var room = w - 2 * PAD_X - (up === 2 ? GAP : 0) - (up === 2 ? 120 : 16);
     var pageW = Math.floor(Math.min(520, room / up));
+    // notes go beside the sheet only where a spread of full-size pages leaves room for them,
+    // so that widening the window never narrows the pages
+    var spare = Math.floor((w - (2 * 520 + GAP + 2 * PAD_X)) / 2) - 34;
+    noteWidth = hasNotes && spare >= 120 ? Math.min(190, spare) : 0;
     var pageH = Math.floor(Math.min(780, h - 2 * PAD_Y - 80));
     setVar('--up', String(up));
     setVar('--page-w', pageW); setVar('--page-h', pageH); setVar('--gap', GAP);
