@@ -31,7 +31,8 @@ def main() -> int:
         root = Path(tmp)
         run(root, "init")
         (root / "chapters" / "2-two.md").write_text(
-            '---\nsummary: Second.\n---\n# Two\n\n"Hello," she said.\n', encoding="utf-8"
+            '---\nsummary: Second.\n---\n# Two\n\n> [!TODO]\n> Check this.\n\n"Hello," she said.\n',
+            encoding="utf-8",
         )
         for template in TEMPLATES:  # the templates are package data: make sure they shipped
             (root / "ms.toml").write_text(
@@ -47,9 +48,12 @@ def main() -> int:
             "smoke-test-stats.md",
             "smoke-test-outline.md",
             "smoke-test.docx",
+            "smoke-test-notes.md",
         }
         assert built == expected, f"unexpected outputs: {sorted(built)}"
         assert "Second." in (root / "build" / "smoke-test-outline.md").read_text(encoding="utf-8")
+        run(root, "build", "html", "--notes")  # the notes styles and script are package data too
+        assert "note-modal" in (root / "build" / "smoke-test.html").read_text(encoding="utf-8")
     print(f"smoke test passed (ms-manuscript {version('ms-manuscript')})")
     return 0
 
