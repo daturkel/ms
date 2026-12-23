@@ -34,6 +34,8 @@ body.sidebar-open #sidebar { display: block; }
 /* only the current page (title page or chapter) is shown */
 .titlepage, section.chapter { display: none; }
 section.chapter.active { display: block; }
+/* a #chapter address lands at the top of the page, not at the section below #main's padding */
+section.chapter { scroll-margin-top: 3rem; }
 .titlepage.active {
   display: flex; flex-direction: column; justify-content: center; align-items: center;
   min-height: 70vh; text-align: center;
