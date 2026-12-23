@@ -48,15 +48,25 @@ section.chapter { break-before: column; padding-top: 3rem; }
 section.chapter h1 { break-after: avoid; }
 :is(section.chapter) :is(h2, h3) { break-after: avoid; }
 section.chapter p { orphans: 2; widows: 2; }
-/* a writer's note opens in a card over the page, so that the pages don't re-flow */
-#note-pop {
-  position: fixed; z-index: 30; width: min(22rem, calc(100vw - 1rem)); max-height: 50vh; overflow: auto;
-  padding: 0.7em 0.9em; font: 0.85rem/1.5 system-ui, sans-serif;
-  background: var(--bg); border: 1px solid var(--rule); border-radius: 4px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
+/* a writer's note: a tag in the text that turns into a card over the page, so that the pages
+   don't re-flow. Tag and card share their padding and label, so one seems to become the other. */
+section.chapter details.note, #note-pop {
+  padding: 0.35em 0.8em; font: 0.85rem/1.5 system-ui, sans-serif;
+  border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 3px;
 }
-#note-pop strong { color: var(--accent); }
+section.chapter details.note summary { list-style: none; }
+section.chapter details.note summary::-webkit-details-marker { display: none; }
+section.chapter details.note summary, #note-pop .label {
+  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; color: var(--accent); cursor: pointer;
+}
+#note-pop {
+  position: fixed; z-index: 30; width: min(22rem, calc(100vw - 1rem)); max-height: 60vh; overflow: auto;
+  padding-bottom: 0.8em; background: var(--bg); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+}
+#note-pop .label { display: flex; justify-content: space-between; align-items: center; }
+#note-pop .label::after { content: "\00d7"; font: 400 1rem/1 system-ui, sans-serif; color: var(--muted); }
 #note-pop :is(p, ul, ol) { margin: 0.4em 0 0; }
+#note-pop ul, #note-pop ol { padding-left: 1.3em; }
 .titlepage {
   height: calc(var(--page-h) - 2px); break-after: column; break-inside: avoid;
   display: flex; flex-direction: column; justify-content: center; align-items: center;
@@ -264,15 +274,15 @@ section.chapter p { orphans: 2; widows: 2; }
   function closeNote() { pop.hidden = true; openNote = null; }
   function showNote(summary) {
     openNote = summary;
-    var label = document.createElement('strong');
+    var label = document.createElement('div');
+    label.className = 'label';
     label.textContent = summary.textContent;
     pop.replaceChildren(label);
     for (var el = summary.nextElementSibling; el; el = el.nextElementSibling) pop.appendChild(el.cloneNode(true));
     pop.hidden = false;
-    var r = summary.getBoundingClientRect(), h = pop.offsetHeight;
-    var top = r.bottom + 6;
-    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);   // no room below
-    pop.style.top = top + 'px';
+    var r = summary.parentNode.getBoundingClientRect(), h = pop.offsetHeight;
+    // on top of the tag, moved up only if it would run off the window
+    pop.style.top = Math.max(8, Math.min(r.top, window.innerHeight - h - 8)) + 'px';
     pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - pop.offsetWidth - 8)) + 'px';
   }
   document.addEventListener('click', function (e) {
@@ -280,7 +290,7 @@ section.chapter p { orphans: 2; widows: 2; }
     if (summary) {
       e.preventDefault();   // never open in place
       if (summary === openNote) closeNote(); else showNote(summary);
-    } else if (!pop.contains(e.target)) closeNote();
+    } else if (!pop.contains(e.target) || e.target.classList.contains('label')) closeNote();
   });
 
   root.classList.add('no-anim');
