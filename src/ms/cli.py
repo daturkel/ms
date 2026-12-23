@@ -2,7 +2,7 @@
 
 Usage: ms <command> [options]
 
-  ms build [OUTPUT...]   write outputs: md, html, stats, outline, docx (or `all`),
+  ms build [OUTPUT...]   write outputs: md, html, stats, outline, notes, docx (or `all`),
                          named after the book: <name>.md, <name>.html, ...
                          With none given, builds the `outputs` list from ms.toml
                          (default: md html stats).
@@ -22,6 +22,8 @@ and nothing in it reaches the outputs. `hidden: true` leaves the file out of the
 Short pages (a dedication, about the author) go in front/ and back/, named the same way,
 with an optional `type: dedication` or `type: epigraph` (plus `by:`) in the frontmatter.
 Other pages with a `# ` heading are listed in the contents.
+A note to yourself is a `> [!TODO]` block (any type). It stays out of every output unless
+you pass --notes, and `ms build notes` lists them all.
 Source files are only ever modified by
 `ms lint --fix`.
 
@@ -56,7 +58,7 @@ def main():
     ap.add_argument("--out", help="output directory (default: build)")
     sub = ap.add_subparsers(dest="cmd", metavar="<command>")
 
-    outputs_help = "outputs to make: md, html, stats, outline, docx, or all"
+    outputs_help = "outputs to make: md, html, stats, outline, notes, docx, or all"
 
     p = sub.add_parser("build", help="write outputs (default: md html stats)")
     p.add_argument("targets", nargs="*", metavar="output", help=outputs_help)
@@ -84,6 +86,12 @@ def main():
             action="store_true",
             default=None,  # fall back to ms.toml
             help="include front and back matter in the docx",
+        )
+        builder.add_argument(
+            "--notes",
+            action="store_true",
+            default=None,  # fall back to ms.toml
+            help="show writer's notes in html, md and docx",
         )
 
     p = sub.add_parser("lint", help="report straight quotes and other problems; exits 1 if any")

@@ -83,6 +83,22 @@ Typography is handled for you: in the HTML and the manuscript, `--` becomes an e
 
 Scene breaks are `---`, `***` or `* * *` on their own line, with a blank line above.
 
+## Writer's notes
+
+A note to yourself is a GitHub-style alert at the left margin. The type is any word you like:
+
+```markdown
+> [!TODO]
+> Is the storm before or after the funeral?
+```
+
+Notes stay out of every output and the word counts. To see them, pass `--notes` to `ms build` or
+`ms watch`, or set `notes = true` in `ms.toml`: the HTML shows a small marker that opens when
+clicked, the `.md` keeps them as written, and the manuscript turns them into Word comments.
+`ms build notes` writes `build/<name>-notes.md`, every note with its file and line. `ms lint`
+warns about a TODO or FIXME left in the text, and about a note inside a list or quote, which is
+not recognised.
+
 ## Front and back matter
 
 Short pages, such as a dedication or a note about the author, go in `front/` and `back/` beside

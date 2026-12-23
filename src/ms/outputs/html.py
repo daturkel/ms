@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 from ms.chapters import count_words, load, page_estimate
 from ms.config import TEMPLATES, output_path, template_file
 from ms.matter import Page, markdown_text, visible_pages
+from ms.notes import Note, replace_notes
 from ms.outputs.common import report
 from ms.theme import THEME_BUTTON, shared, vars_css
 from ms.ui import BuildError, timestamp
@@ -51,10 +52,34 @@ def unique_heading_ids(body: str, used: set[str]) -> str:
     return body
 
 
-def page_section(md: "Markdown", page: Page, num: int, used_ids: set[str]) -> str:
-    """One front or back matter page. It is classed as a chapter so every layout pages it."""
+def note_html(note: Note) -> str:
+    """A note as a marker that opens when clicked."""
+    import markdown
+
+    body = markdown.markdown(note["body"], extensions=["extra", "sane_lists", "smarty"])
+    return f'<details class="note"><summary>{note["type"]}</summary>\n{body}\n</details>'
+
+
+def convert(md: "Markdown", text: str) -> str:
+    """Markdown to HTML; any notes still in the text become collapsed markers."""
+    notes: list[Note] = []
+
+    def hold(i: int, note: Note) -> str:  # a placeholder that markdown leaves alone
+        notes.insert(0, note)
+        return f"msnoteplaceholder{i}end"
+
     md.reset()
-    body = unique_heading_ids(md.convert(markdown_text(page)), used_ids)
+    out = md.convert(replace_notes(text, hold))
+    for i, note in enumerate(notes):
+        out = out.replace(f"<p>msnoteplaceholder{i}end</p>", note_html(note))
+    return out
+
+
+def page_section(
+    md: "Markdown", page: Page, num: int, used_ids: set[str], notes: bool = False
+) -> str:
+    """One front or back matter page. It is classed as a chapter so every layout pages it."""
+    body = unique_heading_ids(convert(md, markdown_text(page, notes)), used_ids)
     if page["type"] == "epigraph" and page["by"]:
         md.reset()
         body += f'\n<p class="by">— {inline_html(md, page["by"])}</p>'
@@ -86,7 +111,7 @@ def cmd_html(args: Namespace, root: Path):
 
     def add_pages(section: str):
         for n, page in enumerate(matter[section], 1):
-            sections.append(page_section(md, page, n, used_ids))
+            sections.append(page_section(md, page, n, used_ids, args.notes))
             if page["title"]:
                 link = f'<a href="#{section}{n}">{inline_html(md, page["title"])}</a>'
                 toc_items.append(f'<li class="matter">{link}</li>')
@@ -100,8 +125,8 @@ def cmd_html(args: Namespace, root: Path):
         if ch["missing"]:
             body = f'<h1>{ch["label"]}</h1><p class="placeholder">Not written yet.</p>'
         else:
-            md.reset()
-            body = unique_heading_ids(md.convert(ch["text"]), used_ids)
+            text = ch["raw"] if args.notes else ch["text"]
+            body = unique_heading_ids(convert(md, text), used_ids)
         sections.append(f'<section id="{cid}" class="{cls}" data-index="{i}">\n{body}\n</section>')
         label = inline_html(md, ch["label"])
         item_cls = ' class="missing"' if ch["missing"] else ""

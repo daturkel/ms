@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from ms.chapters import HR_RE, count_words, load, span
 from ms.config import output_path
 from ms.matter import Page, visible_pages
+from ms.notes import Note, find_notes, replace_notes
 from ms.outputs.common import report
 from ms.quotes import smarten
 from ms.ui import warn
@@ -22,10 +23,26 @@ if TYPE_CHECKING:  # python-docx is imported lazily in the functions that use it
 MS_FONT = "Times New Roman"
 
 
+NOTE_MARK = "\x00note:"  # stands in for a note until its Word comment is attached
+
+
+def blocks_with_notes(
+    text: str, joiner: str = " "
+) -> tuple[list[tuple[str, str, int | None]], list[Note]]:
+    """`parse_blocks`, with a ('note', index) block where each note was."""
+    marked = replace_notes(text, lambda i, _: f"{NOTE_MARK}{i}")
+    return parse_blocks(marked, joiner), find_notes(text)
+
+
+def add_comment(doc: "Document", par: "Paragraph", note: Note):
+    runs = par.runs or [par.add_run("")]
+    doc.add_comment(runs, text=f"{note['type']}: {note['body']}", author="ms", initials="ms")
+
+
 def parse_blocks(text: str, joiner: str = " ") -> list[tuple[str, str, int | None]]:
     """Split chapter markdown into (kind, text, group) blocks.
 
-    kinds: 'h1'..'h6' headings, 'para', 'quote', 'break' (scene break).
+    kinds: 'h1'..'h6' headings, 'para', 'quote', 'break' (scene break), 'note' (a marker).
     Soft-wrapped lines are joined with `joiner`
     (a newline keeps them as line breaks). `group` separates distinct blockquotes."""
     blocks: list[tuple[str, str, int | None]] = []
@@ -45,6 +62,11 @@ def parse_blocks(text: str, joiner: str = " ") -> list[tuple[str, str, int | Non
 
     for raw in text.splitlines():
         line = raw.rstrip()
+        if line.startswith(NOTE_MARK):
+            flush_p()
+            flush_q()
+            blocks.append(("note", line.removeprefix(NOTE_MARK), None))
+            continue
         if HR_RE.match(line):
             flush_p()
             flush_q()
@@ -141,7 +163,7 @@ def _page_number_field(par: "Paragraph"):
     par._p.append(fld)
 
 
-def add_matter(doc: "Document", pages: list[Page], break_first: bool):
+def add_matter(doc: "Document", pages: list[Page], break_first: bool, notes: bool):
     """Front or back matter: each page on its own, centred (an epigraph indented), partway
     down. `break_first` is False when a new section already starts the first page."""
     from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -150,7 +172,9 @@ def add_matter(doc: "Document", pages: list[Page], break_first: bool):
     for i, page in enumerate(pages):
         kind = page["type"]
         joiner = "\n" if kind else " "  # a dedication or epigraph keeps its lines
-        blocks = [(k, t) for k, t, _ in parse_blocks(page["text"], joiner)]
+        parsed, found = blocks_with_notes(page["raw" if notes else "text"], joiner)
+        blocks = [(k, t) for k, t, _ in parsed if k != "note"]
+        first_par = len(doc.paragraphs)
         if kind == "epigraph" and page["by"]:
             blocks.append(("by", f"— {page['by']}"))
         for j, (block, text) in enumerate(blocks):
@@ -170,6 +194,9 @@ def add_matter(doc: "Document", pages: list[Page], break_first: bool):
             if j == 0:
                 pf.page_break_before = break_first or i > 0
                 pf.space_before = Inches(2.5)
+        if found and blocks:  # a page is short: its notes all go at the top of it
+            for note in found:
+                add_comment(doc, doc.paragraphs[first_par], note)
 
 
 def new_section(doc: "Document") -> "Section":
@@ -269,7 +296,7 @@ def cmd_docx(args: Namespace, root: Path):
         single(doc.add_paragraph(f"by {byline}"), WD_ALIGN_PARAGRAPH.CENTER)
 
     if front:
-        add_matter(doc, front, break_first=True)
+        add_matter(doc, front, break_first=True, notes=args.notes)
         from docx.oxml import OxmlElement
         from docx.oxml.ns import qn
 
@@ -282,15 +309,22 @@ def cmd_docx(args: Namespace, root: Path):
     # chapters
     first_chapter_at = len(doc.paragraphs)
     for ch in chapters:
-        blocks = parse_blocks(ch["text"])
-        if blocks and blocks[0][0] == "h1":  # the chapter title is emitted below
-            blocks = blocks[1:]
+        blocks, notes = blocks_with_notes(ch["raw" if args.notes else "text"])
+        first = next((i for i, b in enumerate(blocks) if b[0] != "note"), None)
+        if first is not None and blocks[first][0] == "h1":  # the chapter title is emitted below
+            del blocks[first]
+        waiting: list[Note] = []  # notes go on the paragraph that follows them
+        last = None
         if ch["title"] is not None:
-            add_inline(doc.add_paragraph(style="Heading 1"), ch["title"])
+            last = doc.add_paragraph(style="Heading 1")
+            add_inline(last, ch["title"])
         # an unnamed chapter has no heading to start the new page, so its first paragraph does
         opening = ch["title"] is None
         prev = None  # (kind, group) of the previous block
         for kind, text, group in blocks:
+            if kind == "note":
+                waiting.append(notes[int(text)])
+                continue
             if kind == "break":
                 p = single(doc.add_paragraph("#"), WD_ALIGN_PARAGRAPH.CENTER)
             elif kind.startswith("h"):
@@ -310,6 +344,11 @@ def cmd_docx(args: Namespace, root: Path):
                 p.paragraph_format.space_before = Inches(2.5)  # same drop as a chapter heading
                 opening = False
             prev = (kind, group)
+            for note in waiting:
+                add_comment(doc, p, note)
+            waiting, last = [], p
+        for note in waiting:  # at the end of the chapter: the paragraph before
+            add_comment(doc, last or doc.add_paragraph(), note)
 
     if (
         front and chapters
@@ -318,7 +357,7 @@ def cmd_docx(args: Namespace, root: Path):
 
     if back:
         new_section(doc)
-        add_matter(doc, back, break_first=False)
+        add_matter(doc, back, break_first=False, notes=args.notes)
 
     doc.core_properties.title = args.title
     doc.core_properties.author = args.author

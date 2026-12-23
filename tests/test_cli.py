@@ -99,7 +99,14 @@ def test_build_named_outputs_only(tmp_path: Path):
 def test_build_all(tmp_path: Path):
     write_book(tmp_path)
     run(tmp_path, "build", "all")
-    assert names(tmp_path) == {"t.md", "t.html", "t-stats.md", "t-outline.md", "t.docx"}
+    assert names(tmp_path) == {
+        "t.md",
+        "t.html",
+        "t-stats.md",
+        "t-outline.md",
+        "t-notes.md",
+        "t.docx",
+    }
 
 
 def test_outputs_from_config(tmp_path: Path):
@@ -148,6 +155,7 @@ def test_output_names_share_one_stem(tmp_path: Path):
         "my-book-a-novel.html",
         "my-book-a-novel-stats.md",
         "my-book-a-novel-outline.md",
+        "my-book-a-novel-notes.md",
         "my-book-a-novel.docx",
     }
 

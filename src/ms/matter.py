@@ -13,6 +13,7 @@ import yaml
 
 from ms.chapters import H1_RE, WORD_RE, is_hidden, numbered_files
 from ms.frontmatter import split_frontmatter
+from ms.notes import strip_notes
 from ms.quotes import strip_fences
 from ms.ui import BuildError, warn
 
@@ -23,7 +24,8 @@ TYPES = ("dedication", "epigraph")
 class Page(TypedDict):
     section: str  # "front" or "back"
     path: Path
-    text: str  # the body: no frontmatter, no surrounding blank lines
+    text: str  # the body: no frontmatter or notes (their lines are left blank)
+    raw: str  # the body with the writer's notes still in it
     type: str | None  # one of TYPES; None is shown centred, as written
     title: str | None  # the `# Heading` of an untyped page; typed pages are untitled
     by: str | None  # who an epigraph is from
@@ -44,12 +46,13 @@ def shown_name(page: Page) -> str:
     return f"{page['section']}/{page['path'].name}"
 
 
-def markdown_text(page: Page) -> str:
+def markdown_text(page: Page, notes: bool = False) -> str:
     """The page as markdown. A dedication or epigraph keeps its line breaks as typed (its lines
     get markdown's two trailing spaces); an untyped page joins wrapped lines, as usual."""
+    text = page["raw"] if notes else page["text"]
     if page["type"] is None:
-        return page["text"]
-    return re.sub(r"(?<=\S)[ \t]*\n(?=[ \t>]*\S)", "  \n", page["text"])
+        return text
+    return re.sub(r"(?<=\S)[ \t]*\n(?=[ \t>]*\S)", "  \n", text)
 
 
 def visible_pages(root: Path, section: str) -> list[Page]:
@@ -69,7 +72,8 @@ def load_pages(root: Path, section: str) -> list[Page]:
         kind = meta.get("type")
         if kind is not None and kind not in TYPES:
             raise BuildError(f"{where}: unknown type {kind!r}; use {' or '.join(TYPES)}")
-        text = body.strip("\n")
+        raw = body.strip("\n")
+        text = strip_notes(raw)
         if not WORD_RE.search(text):
             warn(f"{where}: has no text")
         h1 = H1_RE.search(strip_fences(text))
@@ -82,6 +86,7 @@ def load_pages(root: Path, section: str) -> list[Page]:
                 "section": section,
                 "path": path,
                 "text": text,
+                "raw": raw,
                 "type": kind,
                 "title": h1.group(1) if h1 and not kind else None,
                 "by": " ".join(str(meta.get("by") or "").split()) or None,

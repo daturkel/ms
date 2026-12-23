@@ -68,6 +68,8 @@ def smarten(s: str) -> str:
 FENCE = r"^[ \t]*(?P<fence>`{3,}|~{3,})(?s:.*?)(?:^[ \t]*(?P=fence)[`~]*[ \t]*$|\Z)"
 FENCE_RE = re.compile(FENCE + r"\n?", re.MULTILINE)  # with its newline, for removing
 
+CODE_RE = re.compile(f"{FENCE}|{INLINE_CODE_RE.pattern}", re.MULTILINE)
+
 # markup whose quotes are syntax, not typography
 ATTR = r"""\s+[^\s"'=<>`/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?"""
 TITLE = r""""[^"\n]*"|'[^'\n]*'"""
