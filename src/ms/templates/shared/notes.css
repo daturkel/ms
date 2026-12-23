@@ -1,0 +1,78 @@
+/* Writer's notes; only included in a build made with --notes. Each note is an <aside> in the
+   text, where it can be read as it stands. notes.js copies it into the margin when there is room. */
+:root { --pencil: color-mix(in srgb, var(--fg) 66%, var(--bg)); }
+aside.note, .gloss, #note-modal .entry { font-style: italic; text-align: left; hyphens: manual; }
+.gloss, aside.note { font-size: 0.8rem; line-height: 1.45; color: var(--pencil); }
+.note-type {
+  font-style: normal; font-variant: small-caps; letter-spacing: 0.07em;
+  color: var(--accent); margin-right: 0.45em;
+}
+section.chapter aside.note.note p, .gloss p, #note-modal .entry p {
+  margin: 0 0 0.5em; text-indent: 0; text-align: left; hyphens: manual; font: inherit;
+}
+.note-type + p, section.chapter aside.note.note .note-type + p { display: inline; }
+aside.note :is(ul, ol), .gloss :is(ul, ol), #note-modal .entry :is(ul, ol) { margin: 0.3em 0 0; padding-left: 1.3em; }
+
+/* between the paragraphs */
+section.chapter aside.note { position: relative; margin: 0.8em 0 0.8em 1.5em; }
+aside.note::before, .gloss .m, .note-mark {
+  content: "\203b"; color: var(--accent); font: 400 0.8rem/1 var(--font); font-style: normal;
+}
+aside.note::before { position: absolute; left: -1.35em; top: 0.3em; }
+/* a note between two paragraphs doesn't take away the second one's indent */
+section.chapter > p + aside.note + p, section.chapter > p + aside.note + aside.note + p,
+section.chapter > p + aside.note + aside.note + aside.note + p { text-indent: var(--indent); }
+
+/* the mark on an annotated paragraph, and the copy of the note in the margin */
+.note-mark { display: none; position: absolute; margin: 0.5em 0 0 -1.35em; text-indent: 0; letter-spacing: 0; }
+li > .note-mark, li > p:first-child > .note-mark { margin-left: -2.5em; }   /* clear of the bullet */
+.note-holder { height: 0; }
+.gloss { display: none; position: absolute; z-index: 7; }
+.gloss .m { position: absolute; left: -1.35em; top: 0.3em; }
+.gloss.long { cursor: pointer; }
+.gloss.long .t {
+  overflow: hidden;
+  -webkit-mask: linear-gradient(#000 60%, transparent); mask: linear-gradient(#000 60%, transparent);
+}
+.gloss:hover, .gloss.note-lit, .gloss:focus-visible { color: var(--fg); }
+.note-lit:not(.gloss) { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+
+#toggle-notes { right: 3.4rem; color: var(--accent); }
+body.notes-off #toggle-notes { color: var(--muted); }
+
+#note-modal {
+  width: min(30rem, 92vw); max-height: 80vh; padding: 1.6rem 2rem 1.4rem;
+  background: var(--bg); color: var(--fg); border: 1px solid var(--rule); border-radius: 4px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3); font: 1rem/1.55 var(--font); text-align: left;
+}
+#note-modal::backdrop { background: rgba(30, 24, 16, 0.38); }
+#note-modal .entry + .entry { margin-top: 1.2rem; }
+#note-modal .context {
+  margin: 1.2rem 0 0; padding-top: 0.7rem; border-top: 1px solid var(--rule);
+  font-size: 0.82rem; font-style: italic; color: var(--muted);
+}
+#note-modal .context::before { content: "\203b\00a0\00a0"; color: var(--accent); font-style: normal; }
+#note-modal .close {
+  float: right; margin: -0.9rem -1.2rem 0 0.5rem; background: none; border: 0;
+  color: var(--muted); font: 1.3rem/1 system-ui, sans-serif; cursor: pointer;
+}
+
+@media screen {
+  /* book: notes never take up room on the page, so the pages don't re-flow */
+  #flow aside.note { display: none; }
+  /* margin: the copies stand in for the notes in the text */
+  body.notes-margin section.chapter aside.note { display: none; }
+  body.notes-margin .gloss { display: block; }
+  body.notes-margin .gloss[hidden] { display: none; }
+  body.notes-margin .note-mark, body.notes-marks .note-mark { display: inline; }
+  body.notes-margin :is(main, #main) { padding-right: 244px; } /* kept when hidden, so nothing moves */
+  body.notes-off :is(aside.note, .gloss, .note-mark) { display: none !important; }
+  /* a narrow book shows only the mark, which opens the note */
+  body.notes-marks .note-mark { cursor: pointer; }
+  body.notes-marks .note-mark::after { content: ""; position: absolute; inset: -0.9em; }
+  body.notes-marks #sheet { z-index: 6; }   /* above the page-turn strips, so marks can be tapped */
+  body.notes-margin .turn { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 0.4rem; }
+}
+@media print {
+  #toggle-notes, #note-modal { display: none !important; }
+}

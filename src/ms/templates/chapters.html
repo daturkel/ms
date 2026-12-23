@@ -67,6 +67,7 @@ section.chapter.active { display: block; }
 <script>
 {{theme_js}}
 </script>
+{{notes_style}}
 </head>
 <body>
 <button class="tool" id="toggle-sidebar" title="Toggle contents" aria-label="Toggle contents">&#9776;</button>
@@ -111,6 +112,7 @@ section.chapter.active { display: block; }
     next.disabled = i === pages.length - 1;
     if (updateHash) history.replaceState(null, '', '#' + pages[i].id);
     window.scrollTo(0, 0);
+    document.dispatchEvent(new Event('ms:show'));   // for the notes script
   }
   function fromHash() {
     var id = location.hash.slice(1);
@@ -144,5 +146,6 @@ section.chapter.active { display: block; }
   fromHash();
 })();
 </script>
+{{notes_script}}
 </body>
 </html>

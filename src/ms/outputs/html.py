@@ -53,15 +53,16 @@ def unique_heading_ids(body: str, used: set[str]) -> str:
 
 
 def note_html(note: Note) -> str:
-    """A note as a marker that opens when clicked."""
+    """A note as an aside in the text; notes.js moves it to the margin when there is room."""
     import markdown
 
     body = markdown.markdown(note["body"], extensions=["extra", "sane_lists", "smarty"])
-    return f'<details class="note"><summary>{note["type"]}</summary>\n{body}\n</details>'
+    kind = note["type"].lower()  # lower case, to be set in small capitals
+    return f'<aside class="note"><span class="note-type">{kind}</span>\n{body}\n</aside>'
 
 
 def convert(md: "Markdown", text: str) -> str:
-    """Markdown to HTML; any notes still in the text become collapsed markers."""
+    """Markdown to HTML; any notes still in the text become asides."""
     notes: list[Note] = []
 
     def hold(i: int, note: Note) -> str:  # a placeholder that markdown leaves alone
@@ -148,7 +149,12 @@ def cmd_html(args: Namespace, root: Path):
         "prose_css": shared("prose.css"),
         "theme_js": shared("theme.js"),
         "theme_button": THEME_BUTTON,
+        "notes_style": "",
+        "notes_script": "",
     }
+    if any('<aside class="note">' in section for section in sections):
+        subs["notes_style"] = f"<style>\n{shared('notes.css')}</style>"
+        subs["notes_script"] = f"<script>\n{shared('notes.js')}</script>"
     page = re.sub(r"\{\{(\w+)\}\}", lambda m: subs.get(m.group(1), m.group(0)), template)
 
     out = output_path(args, root, "html")

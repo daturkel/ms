@@ -48,25 +48,6 @@ section.chapter { break-before: column; padding-top: 3rem; }
 section.chapter h1 { break-after: avoid; }
 :is(section.chapter) :is(h2, h3) { break-after: avoid; }
 section.chapter p { orphans: 2; widows: 2; }
-/* a writer's note: a tag in the text that turns into a card over the page, so that the pages
-   don't re-flow. Tag and card share their padding and label, so one seems to become the other. */
-section.chapter details.note, #note-pop {
-  padding: 0.35em 0.8em; font: 0.85rem/1.5 system-ui, sans-serif;
-  border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 3px;
-}
-section.chapter details.note summary { list-style: none; }
-section.chapter details.note summary::-webkit-details-marker { display: none; }
-section.chapter details.note summary, #note-pop .label {
-  font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; color: var(--accent); cursor: pointer;
-}
-#note-pop {
-  position: fixed; z-index: 30; width: min(22rem, calc(100vw - 1rem)); max-height: 60vh; overflow: auto;
-  padding-bottom: 0.8em; background: var(--bg); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
-}
-#note-pop .label { display: flex; justify-content: space-between; align-items: center; }
-#note-pop .label::after { content: "\00d7"; font: 400 1rem/1 system-ui, sans-serif; color: var(--muted); }
-#note-pop :is(p, ul, ol) { margin: 0.4em 0 0; }
-#note-pop ul, #note-pop ol { padding-left: 1.3em; }
 .titlepage {
   height: calc(var(--page-h) - 2px); break-after: column; break-inside: avoid;
   display: flex; flex-direction: column; justify-content: center; align-items: center;
@@ -112,6 +93,7 @@ section.chapter details.note summary, #note-pop .label {
 <script>
 {{theme_js}}
 </script>
+{{notes_style}}
 </head>
 <body>
 <button class="tool" id="toggle-contents" title="Contents" aria-label="Contents">&#9776;</button>
@@ -136,7 +118,6 @@ section.chapter details.note summary, #note-pop .label {
   </div>
   <div id="status" aria-live="polite"></div>
 </div>
-<div id="note-pop" role="dialog" aria-label="Note" hidden></div>
 <button class="turn" id="prev" aria-label="Previous page">&lsaquo;</button>
 <button class="turn" id="next" aria-label="Next page">&rsaquo;</button>
 <script>
@@ -156,6 +137,8 @@ section.chapter details.note summary, #note-pop .label {
 
   var GAP = 56, PAD_X = 32, PAD_Y = 36;
   var up = 1, step = 1, total = 1, start = 0;
+  var noteWidth = 0;   // room left beside the sheet for writer's notes
+  var hasNotes = !!document.querySelector('aside.note');
   var starts = [];   // page on which each anchor begins
   var jump;          // anchor index of the last explicit jump; cleared when you turn a page
 
@@ -165,7 +148,9 @@ section.chapter details.note summary, #note-pop .label {
   function layout() {
     var w = window.innerWidth, h = window.innerHeight;
     up = w >= 1000 ? 2 : 1;
-    var room = w - 2 * PAD_X - (up === 2 ? GAP : 0) - (up === 2 ? 120 : 16);
+    noteWidth = hasNotes && w >= 1280 ? Math.round(Math.min(190, Math.max(140, w * 0.11))) : 0;
+    var desk = noteWidth ? 2 * (noteWidth + 38) : (up === 2 ? 120 : 16);
+    var room = w - 2 * PAD_X - (up === 2 ? GAP : 0) - desk;
     var pageW = Math.floor(Math.min(520, room / up));
     var pageH = Math.floor(Math.min(780, h - 2 * PAD_Y - 80));
     setVar('--up', String(up));
@@ -204,7 +189,6 @@ section.chapter details.note summary, #note-pop .label {
 
   // `target` (an anchor index) is set when jumping to a chapter, so it is the one highlighted
   function show(s, updateHash, target) {
-    closeNote();
     start = snap(s);
     clip.scrollLeft = 0;   // only the transform may move the pages (fallback where overflow: clip is missing)
     flow.style.transform = 'translateX(' + (-start * step) + 'px)';
@@ -216,6 +200,8 @@ section.chapter details.note summary, #note-pop .label {
     var cur = anchors[target];
     Object.keys(tocItems).forEach(function (id) { tocItems[id].classList.toggle('current', id === cur.id); });
     if (updateHash) history.replaceState(null, '', '#' + cur.id);
+    window.msPage = { start: start, up: up, step: step, noteWidth: noteWidth };
+    document.dispatchEvent(new Event('ms:show'));   // for the notes script
   }
 
   function goToId(id, updateHash) {
@@ -248,12 +234,11 @@ section.chapter details.note summary, #note-pop .label {
   nextBtn.onclick = function () { turn(1); };
   document.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (e.target.tagName === 'SUMMARY' && e.key === ' ') return;   // Space opens a note
     if (e.key === 'ArrowRight' || e.key === 'PageDown' || (e.key === ' ' && !e.shiftKey)) { e.preventDefault(); turn(1); }
     else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || (e.key === ' ' && e.shiftKey)) { e.preventDefault(); turn(-1); }
     else if (e.key === 'Home') { jump = undefined; show(0, true); }
     else if (e.key === 'End') { jump = undefined; show(total, true); }
-    else if (e.key === 'Escape') { contents.hidden = true; closeNote(); }
+    else if (e.key === 'Escape') { contents.hidden = true; }
   });
   var touchX = null;
   document.addEventListener('touchstart', function (e) { touchX = e.touches[0].clientX; }, { passive: true });
@@ -269,30 +254,6 @@ section.chapter details.note summary, #note-pop .label {
   window.addEventListener('hashchange', fromHash);
   window.addEventListener('resize', relayout);
 
-  var pop = document.getElementById('note-pop');
-  var openNote = null;   // the <summary> whose note is showing
-  function closeNote() { pop.hidden = true; openNote = null; }
-  function showNote(summary) {
-    openNote = summary;
-    var label = document.createElement('div');
-    label.className = 'label';
-    label.textContent = summary.textContent;
-    pop.replaceChildren(label);
-    for (var el = summary.nextElementSibling; el; el = el.nextElementSibling) pop.appendChild(el.cloneNode(true));
-    pop.hidden = false;
-    var r = summary.parentNode.getBoundingClientRect(), h = pop.offsetHeight;
-    // on top of the tag, moved up only if it would run off the window
-    pop.style.top = Math.max(8, Math.min(r.top, window.innerHeight - h - 8)) + 'px';
-    pop.style.left = Math.max(8, Math.min(r.left, window.innerWidth - pop.offsetWidth - 8)) + 'px';
-  }
-  document.addEventListener('click', function (e) {
-    var summary = e.target.closest('details.note > summary');
-    if (summary) {
-      e.preventDefault();   // never open in place
-      if (summary === openNote) closeNote(); else showNote(summary);
-    } else if (!pop.contains(e.target) || e.target.classList.contains('label')) closeNote();
-  });
-
   root.classList.add('no-anim');
   layout();
   fromHash();
@@ -302,5 +263,6 @@ section.chapter details.note summary, #note-pop .label {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(relayout);
 })();
 </script>
+{{notes_script}}
 </body>
 </html>

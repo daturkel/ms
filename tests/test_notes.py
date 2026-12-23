@@ -36,6 +36,7 @@ def test_notes_are_left_out_by_default(tmp_path: Path):
     run(tmp_path, "build", "md", "html", "stats", "outline", "docx")
     for name in ("t.md", "t.html", "t-stats.md", "t-outline.md"):
         assert "Secret" not in built(tmp_path, name)
+    assert "note-modal" not in built(tmp_path, "t.html")
     assert not list(docx(tmp_path).comments)
     assert "Secret" not in "".join(p.text for p in docx(tmp_path).paragraphs)
     assert "| | **Total** | **2** |" in built(tmp_path, "t-stats.md")
@@ -46,8 +47,9 @@ def test_notes_flag_shows_them(tmp_path: Path):
     run(tmp_path, "build", "md", "html", "stats", "docx", "--notes")
     assert "> [!todo]" in built(tmp_path, "t.md")
     page = built(tmp_path, "t.html")
-    assert page.count('<details class="note"><summary>TODO</summary>') == 2
+    assert page.count('<aside class="note"><span class="note-type">todo</span>') == 2
     assert "msnoteplaceholder" not in page
+    assert "#note-modal" in page  # the margin styles and script come along
     assert "| | **Total** | **2** |" in built(tmp_path, "t-stats.md")
     doc = docx(tmp_path)
     assert [c.text for c in doc.comments] == [

@@ -93,8 +93,8 @@ A note to yourself is a GitHub-style alert at the left margin. The type is any w
 ```
 
 Notes stay out of every output and the word counts. To see them, pass `--notes` to `ms build` or
-`ms watch`, or set `notes = true` in `ms.toml`: the HTML shows a small marker that opens when
-clicked, the `.md` keeps them as written, and the manuscript turns them into Word comments.
+`ms watch`, or set `notes = true` in `ms.toml`: the HTML puts them in the margin (on a narrow
+screen, between the paragraphs, or behind a ※ mark in the `book` layout; `n` hides them), the `.md` keeps them as written, and the manuscript turns them into Word comments.
 `ms build notes` writes `build/<name>-notes.md`, every note with its file and line. `ms lint`
 warns about a TODO or FIXME left in the text, and about a note inside a list or quote, which is
 not recognised.
