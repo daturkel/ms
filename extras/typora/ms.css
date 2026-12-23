@@ -73,15 +73,17 @@ section.chapter.epigraph p.by { text-align: right; font-style: normal; }
 /* italics inside italics turn upright */
 section.chapter:is(.dedication, .epigraph) em { font-style: normal; }
 
-/* writer's notes, only present in a build made with --notes */
+/* writer's notes, only present in a build made with --notes: a small tag when closed, and one
+   box around the label and the text when open */
 section.chapter details.note {
-  margin: 0.8em 0; font: 0.85rem/1.5 system-ui, sans-serif; text-align: left;
+  width: fit-content; margin: 1em 0; padding: 0.25em 0.8em; text-align: left;
+  font: 0.85rem/1.5 system-ui, sans-serif;
+  border: 1px solid var(--rule); border-radius: 4px; background: rgba(128, 128, 128, 0.1);
 }
-section.chapter details.note summary {
-  cursor: pointer; width: fit-content; padding: 0 0.6em; border-radius: 3px;
-  color: var(--accent); border: 1px solid var(--rule); background: rgba(128, 128, 128, 0.12);
-}
+section.chapter details.note[open] { width: auto; padding-bottom: 0.7em; }
+section.chapter details.note summary { cursor: pointer; color: var(--accent); font-weight: 600; }
 section.chapter details.note p { font: inherit; text-align: left; text-indent: 0; margin: 0.5em 0 0; }
+section.chapter details.note :is(ul, ol) { margin: 0.4em 0 0; }
 
 /* Typora-only layer: maps our palette onto Typora's own variables (sidebar, file tree)
    and overrides Typora's defaults so chapters match the HTML build. */
