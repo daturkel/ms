@@ -67,7 +67,7 @@ def placeholder(first: int, last: int) -> Chapter:
         "text": "",
         "raw": "",
         "title": None,
-        "label": f"Chapter {first}" if first == last else f"Chapter {first}–{last}",
+        "label": f"Chapter {first}" if first == last else f"Chapters {first}–{last}",
         "summary": None,
         "meta": {},
         "line_offset": 0,
