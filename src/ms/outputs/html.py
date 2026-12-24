@@ -12,6 +12,7 @@ from ms.config import TEMPLATES, output_path, template_file
 from ms.matter import Page, markdown_text, visible_pages
 from ms.notes import Note, replace_notes
 from ms.outputs.common import report
+from ms.quotes import curl_elisions
 from ms.theme import THEME_BUTTON, shared, vars_css
 from ms.ui import BuildError, timestamp
 
@@ -23,7 +24,7 @@ def inline_html(md: "Markdown", text: str) -> str:
     """Render a one-line markdown string (e.g. a chapter title) as inline HTML.
     Falls back to escaped text if markdown would make a block of it (e.g. "1. Foo")."""
     md.reset()
-    out = md.convert(text).strip()
+    out = md.convert(curl_elisions(text)).strip()
     m = re.fullmatch(r"<p>(.*)</p>", out, flags=re.S)
     return m.group(1) if m else html.escape(text)
 
@@ -56,7 +57,9 @@ def note_html(note: Note) -> str:
     """A note as an aside in the text; notes.js moves it to the margin when there is room."""
     import markdown
 
-    body = markdown.markdown(note["body"], extensions=["extra", "sane_lists", "smarty"])
+    body = markdown.markdown(
+        curl_elisions(note["body"]), extensions=["extra", "sane_lists", "smarty"]
+    )
     kind = note["type"].lower()  # lower case, to be set in small capitals
     return f'<aside class="note"><span class="note-type">{kind}</span>\n{body}\n</aside>'
 
@@ -70,7 +73,7 @@ def convert(md: "Markdown", text: str) -> str:
         return f"msnoteplaceholder{i}end"
 
     md.reset()
-    out = md.convert(replace_notes(text, hold))
+    out = md.convert(curl_elisions(replace_notes(text, hold)))
     for i, note in enumerate(notes):
         out = out.replace(f"<p>msnoteplaceholder{i}end</p>", note_html(note))
     return out

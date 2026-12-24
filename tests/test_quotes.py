@@ -1,6 +1,10 @@
+import html
+
+import markdown
 import pytest
 
 from ms import quotes
+from ms.outputs import html as html_out
 from ms.outputs.blocks import to_blocks
 
 
@@ -35,3 +39,13 @@ def test_manuscript_typography_leaves_code_spans_alone():
     raw = 'He said "run `ms --fix "x"` now"--then left---fast.'
     text = "".join(r.text for r in to_blocks(raw)[0][0].runs)
     assert text == 'He said “run ms --fix "x" now”–then left—fast.'
+
+
+def test_leading_apostrophes_in_both_converters():
+    raw = "'Tis the '90s, \"'Twas\" 'em 'til 'n' done. 'Yes,' he said. `'tis`"
+    md = markdown.Markdown(extensions=["extra", "smarty"])
+    page = html.unescape(html_out.convert(md, raw))
+    manuscript = "".join(r.text for r in to_blocks(raw)[0][0].runs)
+    for out in (page, manuscript):
+        assert "’Tis the ’90s, “’Twas” ’em ’til ’n’ done. ‘Yes,’ he said." in out
+    assert "<code>'tis</code>" in page

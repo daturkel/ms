@@ -5,7 +5,9 @@ import re
 OPENERS = set("([{—–-*“‘")
 
 
-ELISION_RE = re.compile(r"(?:em|til|tis|twas|cause|round)\b|n(?=['’])|\d")
+# words that start with an apostrophe. Capitalised "'Round" or "'Cause" may well open a quotation
+ELISIONS = r"(?:[Ee]m|[Tt]il|[Tt]is|[Tt]was|cause|round)\b|n(?=['’])"
+ELISION_RE = re.compile(rf"{ELISIONS}|\d")
 
 
 def curl_quotes(s: str) -> str:
@@ -104,6 +106,15 @@ def strip_comments(text: str) -> str:
         return lead + "\n" * m.group().count("\n")
 
     return COMMENT_RE.sub(blank, text)
+
+
+def curl_elisions(text: str) -> str:
+    """Curl just the apostrophes that start a word ('tis, '90s), which markdown's `smarty` takes
+    for opening quotes. Code, HTML and link syntax are left alone."""
+    out = list(text)
+    for m in re.finditer(rf"(?<!\w)'(?={ELISIONS}|\d\ds?\b)", mask(text, SYNTAX_RE)):
+        out[m.start()] = "’"
+    return "".join(out)
 
 
 def strip_fences(text: str) -> str:
