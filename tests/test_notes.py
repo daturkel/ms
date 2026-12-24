@@ -75,3 +75,9 @@ def test_lint_warns_about_leftovers(tmp_path: Path, capsys: pytest.CaptureFixtur
     err = " ".join(capsys.readouterr().err.split())
     assert err.count("TODO in the text") == 1
     assert "will appear in the book" in err
+
+
+def test_lint_lists_notes_without_failing(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    write(tmp_path, "---\nsummary: x\n---\n# One\n\n> [!check]\n> Secret reminder.\n\nText.\n")
+    run(tmp_path, "lint")  # exits 1 if it counted the note as a problem
+    assert "line 6: writer's note (CHECK)" in " ".join(capsys.readouterr().err.split())

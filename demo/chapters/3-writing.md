@@ -90,6 +90,8 @@ The ※ button at the top right, or the `n` key, collapses all notes to their ma
 
 ### Listing them
 
+`ms lint` warns about each note with its file and line. For the text of each one, build the list:
+
 ```sh
 ms build notes
 ```
