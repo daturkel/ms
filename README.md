@@ -13,7 +13,7 @@ Compile a folder of numbered markdown chapters into:
 
 `<name>` is `name` from `ms.toml`, or a slug of the title ("My Book" -> `my-book`).
 
-A longer tour of the tool, built with `ms` itself from [`demo/`](https://github.com/daturkel/ms/tree/main/demo), is at
+The full manual, built with `ms` itself from [`demo/`](https://github.com/daturkel/ms/tree/main/demo), is at
 <https://daturkel.github.io/ms/>.
 
 ## Install
