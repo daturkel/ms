@@ -1,5 +1,6 @@
 """The Pages demo (demo/) is built with ms itself, so it has to keep building cleanly."""
 
+import re
 from pathlib import Path
 
 import pytest
@@ -11,8 +12,14 @@ DEMO = Path(__file__).resolve().parent.parent / "demo"
 def test_demo_builds_and_lints_cleanly(tmp_path: Path, capsys: pytest.CaptureFixture[str]):
     out = tmp_path / "build"
     run(DEMO, "--out", str(out), "build", "html", "md", "stats", "outline")
+    assert capsys.readouterr().err == ""  # no warnings
     run(DEMO, "lint")  # exits 1 on any problem
-    assert capsys.readouterr().err == ""  # no warnings either
+    err = " ".join(capsys.readouterr().err.split())
+    assert re.findall(r": line \d+: writer's note \((\w+)\)", err) == [
+        "NOTE",
+        "TODO",
+    ]  # its two examples
+    assert err.count("warning ") == 2  # and nothing else
     assert {p.name for p in out.iterdir()} == {
         "index.html",
         "index.md",

@@ -44,7 +44,7 @@ ms build html docx      # any combination
 ms build all            # every output
 
 ms watch                # build the HTML, serve it, rebuild + reload on every change
-ms lint                 # report problems; exits 1 if any (good for scripts)
+ms lint                 # report problems; exits 1 if any, not counting your notes
 ms lint --fix           # curl straight quotes in the chapters (snapshots first)
 ms snapshot             # timestamped zip of the project source
 ms clean                # delete the output directory
@@ -96,6 +96,7 @@ Notes stay out of every output and the word counts. To see them, pass `--notes` 
 `ms watch`, or set `notes = true` in `ms.toml`: the HTML puts them in the margin, or collapses
 them to a ※ mark that opens them where there is no room (`n` opens or collapses them all), the `.md` keeps them as written, and the manuscript turns them into Word comments.
 `ms build notes` writes `build/<name>-notes.md`, every note with its file and line. `ms lint`
+warns about each note, without failing because of it, and
 warns about a TODO or FIXME left in the text, and about a note inside a list or quote, which is
 not recognised.
 

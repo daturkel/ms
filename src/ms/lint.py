@@ -9,7 +9,7 @@ from rich.text import Text
 from ms.chapters import load
 from ms.frontmatter import split_frontmatter
 from ms.matter import SECTIONS, load_pages, shown_name
-from ms.notes import NESTED_RE, strip_notes
+from ms.notes import NESTED_RE, find_notes, strip_notes
 from ms.project import cmd_snapshot
 from ms.quotes import CODE_RE, fix_quotes, mask
 from ms.ui import console, has_warnings, note, ok, reset_warnings, warn
@@ -31,6 +31,14 @@ def check_leftovers(name: str, raw: str):
             warn(f"{name}: line {i}: {m.group(1)} in the text; make it a note to keep it out")
 
 
+def list_notes(name: str, raw: str):
+    """Warn about each writer's note, so none is forgotten. A note is not a problem."""
+    head, body, _ = split_frontmatter(raw)
+    offset = head.count("\n")
+    for found in find_notes(body):
+        warn(f"{name}: line {offset + found['start'] + 1}: writer's note ({found['type']})")
+
+
 def cmd_lint(args: Namespace, root: Path) -> int:
     """Report straight quotes; with --fix, convert them to curly (after a snapshot)."""
     reset_warnings()
@@ -43,6 +51,8 @@ def cmd_lint(args: Namespace, root: Path) -> int:
     for name, path in files:
         check_leftovers(name, path.read_text(encoding="utf-8"))
     problems = has_warnings()  # check_chapters already warned about anything it found
+    for name, path in files:  # after `problems` is settled: notes don't affect the exit status
+        list_notes(name, path.read_text(encoding="utf-8"))
     changes: list[tuple[str, Path, str, int]] = []  # name, file, fixed text, count
     for name, path in files:
         raw = path.read_text(encoding="utf-8")

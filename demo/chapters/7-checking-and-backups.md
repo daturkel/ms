@@ -18,7 +18,9 @@ ms lint
 - a `TODO` or `FIXME` in the text
 - a note that would be printed because it is inside a list or quotation
 
-Code is ignored. The exit status is 1 if there is anything to report, so you can use it in a script.
+Code is ignored. The exit status is 1 if it finds any of these, so you can use it in a script.
+
+It also lists every [writer’s note](#writers-notes) with its file and line, as a reminder. Notes alone leave the exit status at 0.
 
 ## Curling quotes
 
