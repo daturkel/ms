@@ -15,7 +15,10 @@ def test_demo_builds_and_lints_cleanly(tmp_path: Path, capsys: pytest.CaptureFix
     assert capsys.readouterr().err == ""  # no warnings
     run(DEMO, "lint")  # exits 1 on any problem
     err = " ".join(capsys.readouterr().err.split())
-    assert re.findall(r": line \d+: writer's note \((\w+)\)", err) == ["NOTE", "TODO"]  # its two examples
+    assert re.findall(r": line \d+: writer's note \((\w+)\)", err) == [
+        "NOTE",
+        "TODO",
+    ]  # its two examples
     assert err.count("warning ") == 2  # and nothing else
     assert {p.name for p in out.iterdir()} == {
         "index.html",
