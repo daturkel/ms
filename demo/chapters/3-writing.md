@@ -30,21 +30,19 @@ The markdown output keeps your text as typed. To curl the quotes in your own fil
 
 ### What the manuscript can handle
 
-The manuscript is built for prose. It understands a smaller set of markdown than the HTML does, and prints anything else as typed, symbols and all.
+The manuscript reads your markdown the same way the HTML does, but keeps the formatting plain.
 
-| You write | HTML | Manuscript |
-|---|---|---|
-| Paragraphs, headings, scene breaks | yes | yes |
-| Italic and bold | yes | yes |
-| Block quotes | yes | yes, indented |
-| Inline code | yes | left as typed, with backticks |
-| Links and images | yes | left as typed |
-| Lists and tables | yes | left as typed |
-| Code blocks | yes | left as typed |
-| Footnotes | yes | left as typed |
-| Line breaks inside a paragraph | two trailing spaces or `<br>` | no |
+| You write | In the manuscript |
+|---|---|
+| Block quotes | indented |
+| Lists | indented, with bullets or numbers |
+| Links | the text only, without the address |
+| Code | in Courier |
+| Tables | a plain grid |
+| Footnotes | a raised number, with the notes listed at the end of the chapter |
+| Images | the description in brackets, and a warning |
 
-Check the manuscript before sending it if your book uses anything in the lower rows.
+HTML comments (`<!-- like this -->`) are left out of every output and the word count.
 
 ### Images
 

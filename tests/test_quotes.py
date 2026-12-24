@@ -1,6 +1,7 @@
 import pytest
 
 from ms import quotes
+from ms.outputs.blocks import to_blocks
 
 
 @pytest.mark.parametrize(
@@ -30,6 +31,7 @@ def test_strip_code_removes_fences_and_spans():
     assert quotes.strip_code(text) == 'Say "hi" x\nend'
 
 
-def test_smarten_leaves_code_spans_alone():
+def test_manuscript_typography_leaves_code_spans_alone():
     raw = 'He said "run `ms --fix "x"` now"--then left---fast.'
-    assert quotes.smarten(raw) == 'He said “run `ms --fix "x"` now”–then left—fast.'
+    text = "".join(r.text for r in to_blocks(raw)[0][0].runs)
+    assert text == 'He said “run ms --fix "x" now”–then left—fast.'

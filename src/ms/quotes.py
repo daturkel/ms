@@ -54,16 +54,6 @@ def curl_outside_code(line: str) -> str:
     return "".join(out)
 
 
-def smarten(s: str) -> str:
-    """Straight quotes -> curly, `---` -> em dash, `--` -> en dash (as in the HTML output),
-    leaving `inline code` spans untouched."""
-    parts = INLINE_CODE_RE.split(s)  # prose between the code spans
-    spans = INLINE_CODE_RE.findall(s)
-    dashed = [p.replace("---", "—").replace("--", "–") for p in parts]
-    joined = dashed[0] + "".join(span + rest for span, rest in zip(spans, dashed[1:], strict=True))
-    return curl_outside_code(joined)
-
-
 # a fenced code block; an unclosed fence runs to the end of the text
 FENCE = r"^[ \t]*(?P<fence>`{3,}|~{3,})(?s:.*?)(?:^[ \t]*(?P=fence)[`~]*[ \t]*$|\Z)"
 FENCE_RE = re.compile(FENCE + r"\n?", re.MULTILINE)  # with its newline, for removing
@@ -95,6 +85,25 @@ SYNTAX_RE = re.compile(
 def mask(text: str, pattern: re.Pattern[str]) -> str:
     """Overwrite each match with the letter x, keeping the length and the line breaks."""
     return pattern.sub(lambda m: re.sub(r"[^\n]", "x", m.group()), text)
+
+
+COMMENT_RE = re.compile(
+    rf"(?P<code>{FENCE}|{INLINE_CODE_RE.pattern})|(?P<lead>[ \t]*)<!--(?s:.*?)-->", re.MULTILINE
+)
+
+
+def strip_comments(text: str) -> str:
+    """The text without HTML comments, except in code. Line breaks are kept, so that line numbers
+    still match the file."""
+
+    def blank(m: re.Match[str]) -> str:
+        if m["code"]:
+            return m.group()
+        # the space before goes too, unless the words either side would run together
+        lead = "" if m.string[m.end() : m.end() + 1] in ("", " ", "\t", "\n") else m["lead"]
+        return lead + "\n" * m.group().count("\n")
+
+    return COMMENT_RE.sub(blank, text)
 
 
 def strip_fences(text: str) -> str:

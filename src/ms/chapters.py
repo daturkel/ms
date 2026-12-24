@@ -10,7 +10,7 @@ import yaml
 
 from ms.frontmatter import split_frontmatter
 from ms.notes import strip_notes
-from ms.quotes import strip_code, strip_fences
+from ms.quotes import strip_code, strip_comments, strip_fences
 from ms.ui import BuildError, warn
 
 CHAPTER_RE = re.compile(r"^(\d+)-(.+)\.md$")
@@ -111,6 +111,7 @@ def load_chapters(chapters_dir: Path) -> list[Chapter]:
             head, body, meta = split_frontmatter(p.read_text(encoding="utf-8"))
         except yaml.YAMLError as e:
             raise BuildError(f"{p.name}: bad frontmatter: {e}") from e
+        body = strip_comments(body)
         raw = body.strip("\n")
         text = strip_notes(raw)
         h1 = H1_RE.search(strip_fences(text))  # not a `#` comment in code

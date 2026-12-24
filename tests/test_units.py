@@ -4,23 +4,21 @@ import markdown
 
 from ms import chapters
 from ms.chapters import Chapter
-from ms.outputs import docx as docx_out
 from ms.outputs import html as html_out
+from ms.outputs.blocks import to_blocks
 
 
-def test_parse_blocks_scene_breaks_and_quotes():
-    text = "# T\n\nOne\nwrapped.\n\n> q1\n>\n> q2\n\n***\n\nAfter."
-    kinds = [(k, t) for k, t, _ in docx_out.parse_blocks(text)]
-    assert kinds == [
-        ("h1", "T"),
-        ("para", "One wrapped."),
-        ("quote", "q1"),
-        ("quote", "q2"),
-        ("break", ""),
-        ("para", "After."),
+def test_blocks_scene_breaks_and_quotes():
+    blocks, _ = to_blocks("# T\n\nOne\nwrapped.\n\n> q1\n>\n> q2\n\n***\n\nAfter.")
+    assert [(b.kind, "".join(r.text for r in b.runs), b.quote) for b in blocks] == [
+        ("h1", "T", 0),
+        ("para", "One wrapped.", 0),
+        ("para", "q1", 1),
+        ("para", "q2", 1),
+        ("break", "", 0),
+        ("para", "After.", 0),
     ]
-    groups = [g for k, _, g in docx_out.parse_blocks(text) if k == "quote"]
-    assert groups[0] == groups[1]  # one blockquote, two paragraphs
+    assert blocks[2].group == blocks[3].group  # one blockquote, two paragraphs
 
 
 def make_chapter(num: int, text: str) -> Chapter:
