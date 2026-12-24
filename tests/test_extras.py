@@ -29,3 +29,10 @@ def test_typora_themes_have_the_palette_and_shared_prose_rules():
     for css in built.values():
         assert "#write" in css and "--side-bar-bg-color" in css
         assert ":is(section.chapter, #write)" in css
+
+
+def test_typora_alert_rules_match_the_div_typora_renders():
+    # Typora renders an alert as <div class="md-alert ...">, not as a blockquote
+    for css in load_script().build().values():
+        assert "#write .md-alert {" in css
+        assert "blockquote.md-alert" not in css
