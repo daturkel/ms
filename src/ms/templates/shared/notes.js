@@ -269,13 +269,15 @@
 
   // chapters and scroll layouts: the notes go in a margin beside the column of text
   function placeFlow(keep) {
-    setMode(main.clientWidth >= 900, keep === true);
+    // the room to the right of the text, wherever the layout has put it
+    var column = [].find.call(document.querySelectorAll('.titlepage, section.chapter'), function (el) {
+      return el.getClientRects().length;
+    }) || main;
+    var spare = document.documentElement.clientWidth - column.getBoundingClientRect().right - GAP - 14;
+    setMode(spare >= 120, keep === true);
     hideGlosses();
     if (!margin) return;
-    var style = getComputedStyle(main), outer = main.getBoundingClientRect();
-    var rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    var content = main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    var edge = outer.left + parseFloat(style.paddingLeft) + (content + Math.min(38 * rem, content)) / 2;
+    var width = Math.min(WIDTH, spare);
     var sections = new Map();
     groups.forEach(function (group) {
       var section = group.section;
@@ -284,8 +286,8 @@
       section.style.position = 'relative';
       group.glosses.forEach(function (gloss) {
         gloss.hidden = false;
-        gloss.style.width = WIDTH + 'px';
-        gloss.style.left = edge - box.left + GAP + 'px';
+        gloss.style.width = width + 'px';
+        gloss.style.left = box.width + GAP + 'px';
         section.appendChild(gloss);
         if (!sections.has(section)) sections.set(section, []);
         var want = group.host.getBoundingClientRect().top - box.top + 3;

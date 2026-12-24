@@ -33,6 +33,10 @@ main > * { max-width: var(--measure); margin-left: auto; margin-right: auto; }
 }
 section.chapter { padding-top: 6rem; }
 
+/* centre the text in the window, not in what the contents leave of it, where there is room */
+@media screen and (min-width: 901px) {
+  main > * { margin-left: max(0px, calc((100% - var(--measure)) / 2 - 8rem)); }
+}
 @media (max-width: 900px) {
   #layout { display: block; }
   #contents {

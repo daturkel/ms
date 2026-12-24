@@ -71,7 +71,6 @@ body.notes-collapsed #toggle-notes { color: var(--muted); }
   body.notes-inline section.chapter aside.note:not(.open) { display: none; }
   body.notes-margin .gloss { display: block; }
   body.notes-margin .gloss[hidden] { display: none; }
-  body.notes-margin :is(main, #main) { padding-right: 244px; }   /* kept when collapsed, so nothing moves */
   :is(body.notes-margin, body.notes-marks, body.notes-inline) .note-mark { display: inline; }
   /* a mark is a button only when its note isn't already showing */
   .note-mark.live { cursor: pointer; }

@@ -54,6 +54,14 @@ section.chapter { scroll-margin-top: 3rem; }
 #pager button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 #pager button:disabled { opacity: 0.3; cursor: default; }
 
+/* The text is centred in the window, and the contents sit in the margin beside it. It moves over
+   only when the window is too narrow for both. */
+@media screen and (min-width: 761px) {
+  #sidebar { position: fixed; left: 0; top: 0; }
+  body.sidebar-open :is(#reader, #pager) {
+    margin-left: max(16.5rem, calc((100% - var(--measure)) / 2)); margin-right: auto;
+  }
+}
 @media (max-width: 760px) {
   #sidebar {
     position: fixed; left: 0; top: 0; z-index: 10; width: 80vw; max-width: 18rem;
@@ -129,7 +137,12 @@ section.chapter { scroll-margin-top: 3rem; }
   // sidebar: open by default on wide screens, closed on narrow; remembered
   var saved = load('sidebar');
   var open = saved === null ? window.innerWidth > 760 : saved === '1';
-  function setSidebar(o) { open = o; document.body.classList.toggle('sidebar-open', o); store('sidebar', o ? '1' : '0'); }
+  function setSidebar(o) {
+    open = o;
+    document.body.classList.toggle('sidebar-open', o);
+    store('sidebar', o ? '1' : '0');
+    document.dispatchEvent(new Event('ms:show'));   // the text may have moved; for the notes script
+  }
   document.body.classList.toggle('sidebar-open', open);
   document.getElementById('toggle-sidebar').onclick = function () { setSidebar(!open); };
   // on narrow screens, picking a chapter closes the overlay
