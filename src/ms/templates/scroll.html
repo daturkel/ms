@@ -32,6 +32,8 @@ main > * { max-width: var(--measure); margin-left: auto; margin-right: auto; }
   justify-content: center; align-items: center; text-align: center;
 }
 section.chapter { padding-top: 6rem; }
+/* dedications and epigraphs get a screen to themselves, as the title page does */
+section.chapter:is(.dedication, .epigraph) { min-height: 100vh; padding-top: 0; align-content: center; }
 
 /* centre the text in the window, not in what the contents leave of it, where there is room */
 @media screen and (min-width: 901px) {
@@ -49,6 +51,7 @@ section.chapter { padding-top: 6rem; }
   .titlepage { min-height: 0; padding: 30vh 0 0; break-after: page; }
   section.chapter { padding-top: 0; break-before: page; }
   .titlepage + section.chapter { break-before: auto; }
+  section.chapter:is(.dedication, .epigraph) { min-height: 0; padding-top: 20vh; }
 }
 </style>
 <script>

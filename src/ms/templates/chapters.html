@@ -34,6 +34,8 @@ body.sidebar-open #sidebar { display: block; }
 /* only the current page (title page or chapter) is shown */
 .titlepage, section.chapter { display: none; }
 section.chapter.active { display: block; }
+/* dedications and epigraphs are given the same room as the title page */
+section.chapter:is(.dedication, .epigraph).active { min-height: 70vh; padding-top: 0; align-content: center; }
 /* a #chapter address lands at the top of the page, not at the section below #main's padding */
 section.chapter { scroll-margin-top: 3rem; }
 .titlepage.active {
@@ -75,6 +77,7 @@ section.chapter { scroll-margin-top: 3rem; }
   #sidebar, #pager { display: none !important; }
   .titlepage, section.chapter { display: block; break-before: page; }
   .titlepage { break-before: auto; }
+  section.chapter:is(.dedication, .epigraph).active { min-height: 0; padding-top: 20vh; }
 }
 </style>
 <script>

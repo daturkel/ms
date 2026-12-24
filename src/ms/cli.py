@@ -15,7 +15,7 @@ Usage: ms <command> [options]
   ms init                scaffold ms.toml and chapters/ in the current directory
 
 Chapter files are named like 1-foo.md, 2-bar.md, 4-baz.md. Numbers may be
-missing; each run of gaps becomes one placeholder chapter ("Chapter 5–8"). A chapter
+missing; each run of gaps becomes one placeholder chapter ("Chapters 5–8"). A chapter
 may start with a `---` YAML frontmatter block; `summary:` is shown in the outline output
 and nothing in it reaches the outputs. `hidden: true` leaves the file out of the book.
 

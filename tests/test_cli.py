@@ -24,9 +24,9 @@ def test_a_run_of_missing_chapters_is_one_placeholder(tmp_path: Path):
     run(tmp_path, "build", "md", "html", "stats")
     out = tmp_path / "build"
     md = (out / "t.md").read_text(encoding="utf-8")
-    assert "# Chapter 4–8" in md and md.count("MISSING") == 1
+    assert "# Chapters 4–8" in md and md.count("MISSING") == 1
     page = (out / "t.html").read_text(encoding="utf-8")
-    assert '<a href="#ch4">Chapter 4–8</a>' in page and 'id="ch9"' in page
+    assert '<a href="#ch4">Chapters 4–8</a>' in page and 'id="ch9"' in page
     assert "| 4–8 | *not written* |" in (out / "t-stats.md").read_text(encoding="utf-8")
 
 
@@ -35,7 +35,7 @@ def test_leading_gap_counts_from_chapter_one(tmp_path: Path):
     (tmp_path / "chapters" / "1-one.md").rename(tmp_path / "chapters" / "3-extra.md")
     (tmp_path / "chapters" / "3-three.md").rename(tmp_path / "chapters" / "4-three.md")
     run(tmp_path, "build", "md")
-    assert "# Chapter 1–2" in (tmp_path / "build" / "t.md").read_text(encoding="utf-8")
+    assert "# Chapters 1–2" in (tmp_path / "build" / "t.md").read_text(encoding="utf-8")
 
 
 def test_mixed_quote_warning_printed_once_per_build(

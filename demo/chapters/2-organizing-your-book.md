@@ -13,7 +13,7 @@ Two files with the same number stop the build. To reorder chapters, rename the f
 
 ### Gaps
 
-Numbering starts at 1. If you skip numbers, each run of missing ones becomes a single placeholder. With files 1, 2 and 9, the book shows “Chapter 3–8” between chapters 2 and 9. A book whose first file is `3-opening.md` starts with a placeholder for chapters 1 and 2.
+Numbering starts at 1. If you skip numbers, each run of missing ones becomes a single placeholder. With files 1, 2 and 9, the book shows “Chapters 3–8” between chapters 2 and 9. A book whose first file is `3-opening.md` starts with a placeholder for chapters 1 and 2.
 
 Placeholders appear in the HTML, the markdown, the stats and the outline, so you can write out of order and see what is left. The manuscript skips them and prints a warning.
 

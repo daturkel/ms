@@ -52,7 +52,7 @@ ms --help
 ```
 
 Chapters are named `1-foo.md`, `2-bar.md`, ... The number is only for ordering, and may have
-gaps; each run of missing numbers becomes one placeholder ("Chapter 3–8", skipped in the
+gaps; each run of missing numbers becomes one placeholder ("Chapters 3–8", skipped in the
 docx). Counting starts at 1; a file numbered 0, such as `0-prologue.md`, goes before chapter 1.
 A prologue or epilogue is just a chapter with that heading. Two files with the same number are an error. A chapter's heading is whatever its
 `# ` line says, with inline markdown allowed: `# The Lighthouse`, `# 3`, `# Chapter Three`. A

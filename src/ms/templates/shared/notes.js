@@ -297,8 +297,10 @@
     sections.forEach(function (items, section) {
       var after = section.nextElementSibling;
       while (after && !after.matches('section.chapter')) after = after.nextElementSibling;
-      // the last note can run on, unless another chapter is showing underneath
-      var bottom = after && after.getClientRects().length ? section.offsetHeight + 80 : Infinity;
+      // notes never make the page longer: the last ones stop where the page already ends,
+      // and any that don't fit are clipped
+      var bottom = after && after.getClientRects().length ? section.offsetHeight + 80
+        : main.getBoundingClientRect().bottom - section.getBoundingClientRect().top - 16;
       stack(items, 0, bottom);
     });
   }
