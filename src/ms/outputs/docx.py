@@ -1,16 +1,15 @@
 """Standard-format manuscript (.docx)."""
 
-import re
 from argparse import Namespace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from ms.chapters import HR_RE, count_words, load, span
+from ms.chapters import count_words, load, span
 from ms.config import output_path
-from ms.matter import Page, visible_pages
-from ms.notes import Note, find_notes, replace_notes
+from ms.matter import Page, markdown_text, shown_name, visible_pages
+from ms.notes import Note, find_notes
+from ms.outputs.blocks import Block, Run, tidy, to_blocks
 from ms.outputs.common import report
-from ms.quotes import smarten
 from ms.ui import warn
 
 if TYPE_CHECKING:  # python-docx is imported lazily in the functions that use it
@@ -23,15 +22,7 @@ if TYPE_CHECKING:  # python-docx is imported lazily in the functions that use it
 MS_FONT = "Times New Roman"
 
 
-NOTE_MARK = "\x00note:"  # stands in for a note until its Word comment is attached
-
-
-def blocks_with_notes(
-    text: str, joiner: str = " "
-) -> tuple[list[tuple[str, str, int | None]], list[Note]]:
-    """`parse_blocks`, with a ('note', index) block where each note was."""
-    marked = replace_notes(text, lambda i, _: f"{NOTE_MARK}{i}")
-    return parse_blocks(marked, joiner), find_notes(text)
+CODE_FONT = "Courier New"
 
 
 def add_comment(doc: "Document", par: "Paragraph", note: Note):
@@ -39,97 +30,78 @@ def add_comment(doc: "Document", par: "Paragraph", note: Note):
     doc.add_comment(runs, text=f"{note['type']}: {note['body']}", author="ms", initials="ms")
 
 
-def parse_blocks(text: str, joiner: str = " ") -> list[tuple[str, str, int | None]]:
-    """Split chapter markdown into (kind, text, group) blocks.
+def add_runs(par: "Paragraph", runs: list[Run], bold: bool = False):
+    for piece in runs:
+        run = par.add_run(piece.text)
+        run.italic = piece.italic or None
+        run.bold = piece.bold or bold or None
+        if piece.code:
+            run.font.name = CODE_FONT
+        if piece.sup:
+            run.font.superscript = True
+        if piece.sub:
+            run.font.subscript = True
+        if piece.strike:
+            run.font.strike = True
+        if piece.underline:
+            run.underline = True
 
-    kinds: 'h1'..'h6' headings, 'para', 'quote', 'break' (scene break), 'note' (a marker).
-    Soft-wrapped lines are joined with `joiner`
-    (a newline keeps them as line breaks). `group` separates distinct blockquotes."""
-    blocks: list[tuple[str, str, int | None]] = []
-    buf: list[str] = []
-    qbuf: list[str] = []
-    group = 0
 
-    def flush_p():
-        if buf:
-            blocks.append(("para", joiner.join(buf), None))
-            buf.clear()
-
-    def flush_q():
-        if qbuf:
-            blocks.append(("quote", joiner.join(qbuf), group))
-            qbuf.clear()
-
-    for raw in text.splitlines():
-        line = raw.rstrip()
-        if line.startswith(NOTE_MARK):
-            flush_p()
-            flush_q()
-            blocks.append(("note", line.removeprefix(NOTE_MARK), None))
-            continue
-        if HR_RE.match(line):
-            flush_p()
-            flush_q()
-            group += 1
-            blocks.append(("break", "", None))
-            continue
-        m = re.match(r"^\s*>\s?(.*)$", line)
-        if m:
-            flush_p()
-            inner = m.group(1).strip()
-            if inner:
-                qbuf.append(inner)
-            else:
-                flush_q()
-            continue
-        if not line.strip():
-            flush_p()
-            flush_q()
-            group += 1
-            continue
-        h = re.match(r"^(#{1,6})\s+(.+?)\s*#*\s*$", line)
-        if h:
-            flush_p()
-            flush_q()
-            group += 1
-            blocks.append((f"h{len(h.group(1))}", h.group(2), None))
-            continue
-        if qbuf:  # lazy blockquote continuation
-            qbuf.append(line.strip())
-        else:
-            buf.append(line.strip())
-    flush_p()
-    flush_q()
+def blocks_of(text: str, where: str) -> list[Block]:
+    blocks, images = to_blocks(text)
+    if images:
+        warn(f"{where}: images are not put in the manuscript ({', '.join(images)})")
     return blocks
 
 
-# Inline emphasis, as markdown reads it: *italic*, **bold**, _italic_ and __bold__. The underscore
-# forms only count at word edges, so snake_case_names are left alone.
-UNDERSCORED = r"[^_\s](?:[^_]*[^_\s])?"
-INLINE_RE = re.compile(
-    r"\*\*(?P<bold>[^*]+)\*\*"
-    rf"|(?<!\w)__(?P<bold_u>{UNDERSCORED})__(?!\w)"
-    r"|\*(?P<italic>[^*]+)\*"
-    rf"|(?<!\w)_(?P<italic_u>{UNDERSCORED})_(?!\w)"
-)
+def add_table(doc: "Document", block: Block) -> "Paragraph":
+    """Add the table and return its first paragraph (for a note to hang on)."""
+    table = doc.add_table(rows=len(block.rows), cols=max(map(len, block.rows)), style="Table Grid")
+    for row, cells in zip(table.rows, block.rows, strict=True):
+        for cell, runs in zip(row.cells, cells, strict=False):
+            par = cell.paragraphs[0]
+            par.paragraph_format.first_line_indent = 0
+            par.paragraph_format.line_spacing = 1.0
+            add_runs(par, runs)
+    # Word joins tables that touch, so follow each with an empty line
+    doc.add_paragraph().paragraph_format.line_spacing = 1.0
+    return table.rows[0].cells[0].paragraphs[0]
 
 
-def add_inline(par: "Paragraph", text: str, bold: bool = False):
-    """Add text to a paragraph, honouring *italic* and **bold** (or the underscore forms)."""
-    text = smarten(text)
-    pos = 0
-    for m in INLINE_RE.finditer(text):
-        if m.start() > pos:
-            par.add_run(text[pos : m.start()]).bold = bold or None
-        if m.group("bold") or m.group("bold_u"):
-            par.add_run(m.group("bold") or m.group("bold_u")).bold = True
+def add_block(doc: "Document", block: Block, after_para: bool) -> "Paragraph":
+    """Add one block of a chapter. `after_para`: the block before it is a paragraph of the same
+    blockquote (or of none), which is the only case that gets a first-line indent."""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_LINE_SPACING
+    from docx.shared import Inches, Pt
+
+    if block.kind == "table":
+        return add_table(doc, block)
+    p = doc.add_paragraph()
+    pf = p.paragraph_format
+    if block.kind == "break" or block.kind.startswith("h"):
+        pf.line_spacing_rule = WD_LINE_SPACING.SINGLE
+        pf.first_line_indent = Inches(0)
+        p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        if block.kind == "break":
+            p.add_run("#")
         else:
-            run = par.add_run(m.group("italic") or m.group("italic_u"))
-            run.italic = True
-            run.bold = bold or None
-        pos = m.end()
-    if pos < len(text):
-        par.add_run(text[pos:]).bold = bold or None
+            add_runs(p, block.runs, bold=True)
+        return p
+
+    depth = block.quote + block.level
+    if depth:
+        pf.left_indent = Inches(0.5 * depth)
+    if block.kind == "code":
+        pf.line_spacing_rule = WD_LINE_SPACING.SINGLE
+        pf.space_after = Pt(12)
+    if block.marker:  # written out: Word's own numbering would carry on from list to list
+        pf.first_line_indent = Inches(-0.3)
+        pf.tab_stops.add_tab_stop(Inches(0.5 * depth))
+        p.add_run(f"{block.marker}\t")
+    elif not after_para or block.level or block.kind == "code":
+        pf.first_line_indent = Inches(0)
+    add_runs(p, block.runs)
+    return p
 
 
 def _style_font(style: "ParagraphStyle", size: float = 12, bold: bool | None = None):
@@ -171,24 +143,33 @@ def add_matter(doc: "Document", pages: list[Page], break_first: bool, notes: boo
 
     for i, page in enumerate(pages):
         kind = page["type"]
-        joiner = "\n" if kind else " "  # a dedication or epigraph keeps its lines
-        parsed, found = blocks_with_notes(page["raw" if notes else "text"], joiner)
-        blocks = [(k, t) for k, t, _ in parsed if k != "note"]
-        first_par = len(doc.paragraphs)
+        # markdown_text keeps the lines of a dedication or epigraph as typed
+        parsed = blocks_of(markdown_text(page, notes), shown_name(page))
+        found = find_notes(page["raw"]) if notes else []
+        blocks = [b for b in parsed if b.kind != "note"]
         if kind == "epigraph" and page["by"]:
-            blocks.append(("by", f"— {page['by']}"))
-        for j, (block, text) in enumerate(blocks):
+            blocks.append(Block("by", tidy([Run(f"— {page['by']}")])))
+        first_par = len(doc.paragraphs)
+        for j, block in enumerate(blocks):
+            if block.kind == "table":
+                if j == 0:
+                    doc.add_paragraph().paragraph_format.page_break_before = break_first or i > 0
+                add_table(doc, block)
+                continue
             p = doc.add_paragraph()
             pf = p.paragraph_format
             pf.first_line_indent = Inches(0)
             if kind == "epigraph":
                 pf.left_indent = pf.right_indent = Inches(1)
-                if block == "by":
+                if block.kind == "by":
                     p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             else:
                 p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            add_inline(p, "#" if block == "break" else text, bold=block.startswith("h"))
-            if kind and block != "by":  # italics inside italics turn upright
+            if block.marker:
+                p.add_run(f"{block.marker} ")
+            runs = [Run("#")] if block.kind == "break" else block.runs
+            add_runs(p, runs, bold=block.kind.startswith("h"))
+            if kind and block.kind != "by":  # italics inside italics turn upright
                 for run in p.runs:
                     run.italic = not run.italic
             if j == 0:
@@ -309,41 +290,37 @@ def cmd_docx(args: Namespace, root: Path):
     # chapters
     first_chapter_at = len(doc.paragraphs)
     for ch in chapters:
-        blocks, notes = blocks_with_notes(ch["raw" if args.notes else "text"])
-        first = next((i for i, b in enumerate(blocks) if b[0] != "note"), None)
-        if first is not None and blocks[first][0] == "h1":  # the chapter title is emitted below
+        text = ch["raw" if args.notes else "text"]
+        name = ch["path"].name if ch["path"] else span(ch)
+        blocks = blocks_of(text, name)
+        notes = find_notes(text)
+        first = next((i for i, b in enumerate(blocks) if b.kind != "note"), None)
+        if first is not None and blocks[first].kind == "h1":  # the chapter title is emitted below
             del blocks[first]
         waiting: list[Note] = []  # notes go on the paragraph that follows them
         last = None
         if ch["title"] is not None:
             last = doc.add_paragraph(style="Heading 1")
-            add_inline(last, ch["title"])
+            for title in to_blocks(f"# {ch['title']}")[0]:
+                add_runs(last, title.runs)
         # an unnamed chapter has no heading to start the new page, so its first paragraph does
         opening = ch["title"] is None
-        prev = None  # (kind, group) of the previous block
-        for kind, text, group in blocks:
-            if kind == "note":
-                waiting.append(notes[int(text)])
+        prev = None  # (kind, quote group) of the previous block
+        for block in blocks:
+            if block.kind == "note":
+                waiting.append(notes[block.note])
                 continue
-            if kind == "break":
-                p = single(doc.add_paragraph("#"), WD_ALIGN_PARAGRAPH.CENTER)
-            elif kind.startswith("h"):
-                p = single(doc.add_paragraph(), WD_ALIGN_PARAGRAPH.CENTER)
-                add_inline(p, text, bold=True)
-            else:
-                p = doc.add_paragraph()
-                if kind == "quote":
-                    p.paragraph_format.left_indent = Inches(0.5)
-                # book convention: only a paragraph right after another of the same
-                # kind is indented; chapter openings, quotes and breaks are flush left
-                if prev != (kind, group):
-                    p.paragraph_format.first_line_indent = Inches(0)
-                add_inline(p, text)
+            if opening and block.kind == "table":  # a table cannot start a page itself
+                doc.add_paragraph()
+                doc.paragraphs[-1].paragraph_format.page_break_before = True
+                opening = False
+            key = (block.kind, block.group if block.quote else 0)
+            p = add_block(doc, block, after_para=prev == key)
             if opening:
                 p.paragraph_format.page_break_before = True
                 p.paragraph_format.space_before = Inches(2.5)  # same drop as a chapter heading
                 opening = False
-            prev = (kind, group)
+            prev = key
             for note in waiting:
                 add_comment(doc, p, note)
             waiting, last = [], p

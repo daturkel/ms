@@ -13,13 +13,13 @@ This writes `build/<name>.docx` in the standard format for submitting fiction:
 - A title page with your contact details at the top left, the word count at the top right, and the title and byline centred.
 - A header with your surname, a short title and the page number on every page after the title page.
 - Each chapter on a new page, starting about a third of the way down.
-- First lines indented, except at the start of a chapter or scene.
+- First lines indented, except at the start of a chapter or scene and after a heading or quotation.
 
 The word count on the title page is rounded to the nearest hundred. Hidden chapters and missing ones are left out.
 
 Publications differ, so check their guidelines. ms has no settings for font or spacing; change those in Word.
 
-See [Text and formatting](#text-and-formatting) for the markdown the manuscript does not convert.
+See [Text and formatting](#text-and-formatting) for how the manuscript shows lists, links, footnotes and other markdown.
 
 ## Title page and header
 

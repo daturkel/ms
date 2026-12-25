@@ -14,7 +14,7 @@ import yaml
 from ms.chapters import H1_RE, WORD_RE, is_hidden, numbered_files
 from ms.frontmatter import split_frontmatter
 from ms.notes import strip_notes
-from ms.quotes import strip_fences
+from ms.quotes import strip_comments, strip_fences
 from ms.ui import BuildError, warn
 
 SECTIONS = ("front", "back")  # folder names
@@ -72,6 +72,7 @@ def load_pages(root: Path, section: str) -> list[Page]:
         kind = meta.get("type")
         if kind is not None and kind not in TYPES:
             raise BuildError(f"{where}: unknown type {kind!r}; use {' or '.join(TYPES)}")
+        body = strip_comments(body)
         raw = body.strip("\n")
         text = strip_notes(raw)
         if not WORD_RE.search(text):

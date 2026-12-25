@@ -169,9 +169,10 @@ src/ms/
   config.py       ms.toml + flags -> settings; output file naming
   chapters.py     find, load, check and count chapter files
   matter.py       front and back matter pages
-  quotes.py       straight -> curly quote logic (used by docx and lint)
+  quotes.py       straight -> curly quote logic (used by docx and lint), HTML comments
   ui.py           terminal output (rich) and BuildError
-  outputs/        one module per output: md, html, stats, docx; `ms build` lives in __init__
+  outputs/        one module per output: md, html, stats, docx; `ms build` lives in __init__,
+                  and blocks.py reads markdown for the docx
   lint.py         ms lint
   project.py      ms init, snapshot, clean
   serve.py        ms watch: rebuild on change + live-reload preview server
