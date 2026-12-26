@@ -52,8 +52,8 @@ section.chapter.epigraph p.by { text-align: right; font-style: normal; }
 section.chapter:is(.dedication, .epigraph) em { font-style: normal; }
 
 /* selected text: an accent tint, the same in every browser and in Typora */
-::selection { background: color-mix(in srgb, var(--accent) 35%, var(--bg)); color: var(--fg); }
+::selection { background: color-mix(in srgb, var(--accent) 50%, var(--bg)); color: var(--fg); }
 /* find-in-page (newer Chrome): the current match looks like a selection, the others fainter.
    Separate rules, so a browser that doesn't know the selector drops only these. */
-::search-text { background: color-mix(in srgb, var(--accent) 18%, var(--bg)); color: var(--fg); }
-::search-text:current { background: color-mix(in srgb, var(--accent) 35%, var(--bg)); color: var(--fg); }
+::search-text { background: color-mix(in srgb, var(--accent) 15%, var(--bg)); color: var(--fg); }
+::search-text:current { background: color-mix(in srgb, var(--accent) 50%, var(--bg)); color: var(--fg); }

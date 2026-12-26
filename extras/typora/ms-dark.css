@@ -74,11 +74,11 @@ section.chapter.epigraph p.by { text-align: right; font-style: normal; }
 section.chapter:is(.dedication, .epigraph) em { font-style: normal; }
 
 /* selected text: an accent tint, the same in every browser and in Typora */
-::selection { background: color-mix(in srgb, var(--accent) 35%, var(--bg)); color: var(--fg); }
+::selection { background: color-mix(in srgb, var(--accent) 50%, var(--bg)); color: var(--fg); }
 /* find-in-page (newer Chrome): the current match looks like a selection, the others fainter.
    Separate rules, so a browser that doesn't know the selector drops only these. */
-::search-text { background: color-mix(in srgb, var(--accent) 18%, var(--bg)); color: var(--fg); }
-::search-text:current { background: color-mix(in srgb, var(--accent) 35%, var(--bg)); color: var(--fg); }
+::search-text { background: color-mix(in srgb, var(--accent) 15%, var(--bg)); color: var(--fg); }
+::search-text:current { background: color-mix(in srgb, var(--accent) 50%, var(--bg)); color: var(--fg); }
 
 /* Typora-only layer: maps our palette onto Typora's own variables (sidebar, file tree)
    and overrides Typora's defaults so chapters match the HTML build. */
@@ -95,8 +95,10 @@ section.chapter:is(.dedication, .epigraph) em { font-style: normal; }
   --item-hover-bg-color: var(--hover);
   --item-hover-text-color: inherit;
   --primary-color: var(--accent);
-  --select-text-bg-color: color-mix(in srgb, var(--accent) 35%, var(--bg));
+  --select-text-bg-color: color-mix(in srgb, var(--accent) 50%, var(--bg));
   --select-text-font-color: var(--fg);
+  --search-select-bg-color: var(--select-text-bg-color); /* current find match */
+  --search-select-text-color: var(--fg);
   --monospace: ui-monospace, Menlo, Consolas, monospace;
 }
 
@@ -104,6 +106,14 @@ section.chapter:is(.dedication, .epigraph) em { font-style: normal; }
 #write ::selection, #write .in-text-selection {
   background: var(--select-text-bg-color) !important; color: var(--select-text-font-color) !important;
 }
+
+/* the other find matches: fainter than the current one, which Typora colors from the
+   --search-select variables above */
+.md-search-hit:not(.md-search-select),
+.cm-search-hit:not(.CodeMirror-selected, .CodeMirror-selectedtext) {
+  background: color-mix(in srgb, var(--accent) 15%, var(--bg));
+}
+::highlight(search-hit) { background-color: color-mix(in srgb, var(--accent) 15%, var(--bg)); }
 
 html { font-size: var(--size); }
 html, body, #write { background: var(--bg); color: var(--fg); }

@@ -13,8 +13,10 @@
   --item-hover-bg-color: var(--hover);
   --item-hover-text-color: inherit;
   --primary-color: var(--accent);
-  --select-text-bg-color: color-mix(in srgb, var(--accent) 35%, var(--bg));
+  --select-text-bg-color: color-mix(in srgb, var(--accent) 50%, var(--bg));
   --select-text-font-color: var(--fg);
+  --search-select-bg-color: var(--select-text-bg-color); /* current find match */
+  --search-select-text-color: var(--fg);
   --monospace: ui-monospace, Menlo, Consolas, monospace;
 }
 
@@ -22,6 +24,14 @@
 #write ::selection, #write .in-text-selection {
   background: var(--select-text-bg-color) !important; color: var(--select-text-font-color) !important;
 }
+
+/* the other find matches: fainter than the current one, which Typora colors from the
+   --search-select variables above */
+.md-search-hit:not(.md-search-select),
+.cm-search-hit:not(.CodeMirror-selected, .CodeMirror-selectedtext) {
+  background: color-mix(in srgb, var(--accent) 15%, var(--bg));
+}
+::highlight(search-hit) { background-color: color-mix(in srgb, var(--accent) 15%, var(--bg)); }
 
 html { font-size: var(--size); }
 html, body, #write { background: var(--bg); color: var(--fg); }
