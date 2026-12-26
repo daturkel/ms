@@ -13,7 +13,14 @@
   --item-hover-bg-color: var(--hover);
   --item-hover-text-color: inherit;
   --primary-color: var(--accent);
+  --select-text-bg-color: color-mix(in srgb, var(--accent) 35%, var(--bg));
+  --select-text-font-color: var(--fg);
   --monospace: ui-monospace, Menlo, Consolas, monospace;
+}
+
+/* Typora has selection rules of its own, some more specific than the shared one */
+#write ::selection, #write .in-text-selection {
+  background: var(--select-text-bg-color) !important; color: var(--select-text-font-color) !important;
 }
 
 html { font-size: var(--size); }
