@@ -1,4 +1,6 @@
 import re
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -413,3 +415,21 @@ def test_a_file_numbered_zero_comes_before_chapter_one(tmp_path: Path):
     stats = (tmp_path / "build" / "t-stats.md").read_text(encoding="utf-8")
     assert stats.index("| 0 | Prologue |") < stats.index("| 1 | One |")
     assert "| 2 | *not written*" in stats  # gaps are still counted from 1
+
+
+def test_counts_of_one_are_singular(tmp_path: Path):
+    (tmp_path / "chapters").mkdir()
+    (tmp_path / "ms.toml").write_text('title = "T"\n')
+    (tmp_path / "chapters" / "1-a.md").write_text("# A\n\nWord.\n")
+    run = subprocess.run(
+        [sys.executable, "-m", "ms", "build", "all"],
+        cwd=tmp_path,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    assert "1 chapter · 1 word · ~1 page" in run.stdout + run.stderr
+    built = "".join(
+        (tmp_path / "build" / f).read_text() for f in ("t.md", "t.html", "t-outline.md")
+    )
+    assert not re.search(r"\b1 (words|pages|chapters)\b", built.replace("&middot;", "·"))

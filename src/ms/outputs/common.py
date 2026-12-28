@@ -6,7 +6,7 @@ from pathlib import Path
 from rich.text import Text
 
 from ms.chapters import Chapter, count_words, page_estimate, span
-from ms.ui import console, note, ok
+from ms.ui import console, count, note, ok
 
 
 def report(chapters: Sequence[Chapter], out: Path):
@@ -20,7 +20,8 @@ def report(chapters: Sequence[Chapter], out: Path):
     words = count_words(chapters)
     ok(f"wrote {shown}")
     aside = f" · {hidden} hidden" if hidden else ""
-    note(f"  {len(present)} chapters · {words:,} words · ~{page_estimate(words)} pages{aside}")
+    pages = count(page_estimate(words), "page")
+    note(f"  {count(len(present), 'chapter')} · {count(words, 'word')} · ~{pages}{aside}")
     if missing:
         console.print(
             Text(f"  missing chapters {', '.join(missing)} (placeholders inserted)", style="yellow")

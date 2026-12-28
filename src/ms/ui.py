@@ -57,3 +57,8 @@ def warn(msg: str):
 
 def fail(msg: str):
     errconsole.print(Text.assemble(("error ", "bold red"), msg))
+
+
+def count(n: int, noun: str) -> str:
+    """ "1 page", "0 pages", "1,200 words"."""
+    return f"{n:,} {noun}{'' if n == 1 else 's'}"

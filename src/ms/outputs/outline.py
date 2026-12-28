@@ -9,6 +9,7 @@ from ms.chapters import Chapter, load, prose_lines, span, text_words
 from ms.config import output_path
 from ms.matter import Page, label, load_pages, shown_name
 from ms.outputs.common import report
+from ms.ui import count
 
 SENTENCE_RE = re.compile(r"(.+?[.!?…][\"'”’)\]]*)(?=\s|$)")
 MAX_FALLBACK = 160
@@ -41,7 +42,7 @@ def outline_entry(ch: Chapter) -> str:
     words = text_words(ch["text"])
     heading = (ch["title"] or "(untitled)") + (" (hidden)" if ch["hidden"] else "")
     summary = describe(ch["summary"], ch["text"])
-    return f"## {span(ch)}. {heading}\n\n`{ch['path'].name}` · {words:,} words\n\n{summary}"
+    return f"## {span(ch)}. {heading}\n\n`{ch['path'].name}` · {count(words, 'word')}\n\n{summary}"
 
 
 def describe(summary: str | None, text: str) -> str:
@@ -57,7 +58,7 @@ def page_entry(page: Page) -> str:
     words = text_words(page["text"])
     summary = describe(page["summary"], page["text"])
     heading = label(page) + (" (hidden)" if page["hidden"] else "")
-    return f"## {heading}\n\n`{shown_name(page)}` · {words:,} words\n\n{summary}"
+    return f"## {heading}\n\n`{shown_name(page)}` · {count(words, 'word')}\n\n{summary}"
 
 
 def build_outline(

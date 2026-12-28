@@ -10,7 +10,7 @@ from ms.matter import Page, markdown_text, shown_name, visible_pages
 from ms.notes import Note, find_notes
 from ms.outputs.blocks import Block, Run, tidy, to_blocks
 from ms.outputs.common import report
-from ms.ui import warn
+from ms.ui import count, warn
 
 if TYPE_CHECKING:  # python-docx is imported lazily in the functions that use it
     from docx.document import Document
@@ -267,7 +267,7 @@ def cmd_docx(args: Namespace, root: Path):
     contact = [c for c in contact if c] or [""]
     first = single(doc.add_paragraph())
     first.paragraph_format.tab_stops.add_tab_stop(Inches(6.5), WD_TAB_ALIGNMENT.RIGHT)
-    first.add_run(f"{contact[0]}\tapprox. {approx:,} words")
+    first.add_run(f"{contact[0]}\tapprox. {count(approx, 'word')}")
     for line in contact[1:]:
         single(doc.add_paragraph(line))
     tp = single(doc.add_paragraph(), WD_ALIGN_PARAGRAPH.CENTER)
