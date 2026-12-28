@@ -8,7 +8,7 @@ from pathlib import Path
 
 from ms.config import TEMPLATES
 from ms.matter import SECTIONS
-from ms.ui import BuildError, note, ok
+from ms.ui import BuildError, count, note, ok
 
 
 def cmd_clean(args: Namespace, root: Path):
@@ -79,12 +79,12 @@ def cmd_snapshot(args: Namespace, root: Path):
     snap_dir.mkdir(parents=True, exist_ok=True)
     out = snap_dir / f"snapshot-{stamp}.zip"
     skip_dirs = {args.out, args.snapshots, ".git", "__pycache__"}
-    count = 0
+    files = 0
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for p in sorted(root.rglob("*")):
             rel = p.relative_to(root)
             if p.is_dir() or rel.parts[0] in skip_dirs:
                 continue
             z.write(p, rel.as_posix())
-            count += 1
-    ok(f"snapshot {out.relative_to(root)} ({count} files)")
+            files += 1
+    ok(f"snapshot {out.relative_to(root)} ({count(files, 'file')})")

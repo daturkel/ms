@@ -12,7 +12,7 @@ from ms.config import output_path
 from ms.matter import Page, markdown_text, shown_name, visible_pages
 from ms.outputs.common import report
 from ms.quotes import CODE_RE, mask
-from ms.ui import timestamp
+from ms.ui import count, timestamp
 
 FOOTNOTE_RE = re.compile(r"\[\^([^\]\s]+)\]")
 
@@ -89,7 +89,9 @@ def title_block(args: Namespace, chapters: Sequence[Chapter]) -> str:
     if args.author:
         lines.append(f"*{args.author}*")
     words = count_words(chapters)
-    lines.append(f"{words:,} words (~{page_estimate(words)} pages) · Compiled {stamp}")
+    lines.append(
+        f"{count(words, 'word')} (~{count(page_estimate(words), 'page')}) · Compiled {stamp}"
+    )
     return "\n\n".join(lines)
 
 
