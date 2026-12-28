@@ -4,6 +4,7 @@ from argparse import Namespace
 from collections.abc import Callable, Iterable
 from pathlib import Path
 
+from ms.outputs.common import reset_report
 from ms.outputs.docx import cmd_docx
 from ms.outputs.html import cmd_html
 from ms.outputs.md import cmd_md
@@ -34,6 +35,7 @@ def pick_outputs(requested: Iterable[str] | None, configured: Iterable[str]) -> 
 
 
 def build_outputs(args: Namespace, root: Path, names: Iterable[str]):
+    reset_report()
     for name in names:
         OUTPUTS[name](args, root)
 
