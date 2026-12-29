@@ -10,7 +10,7 @@ import yaml
 
 from ms.frontmatter import split_frontmatter
 from ms.notes import strip_notes
-from ms.quotes import strip_code, strip_comments, strip_fences
+from ms.quotes import FENCE_RE, strip_code, strip_comments, strip_fences
 from ms.ui import BuildError, warn
 
 CHAPTER_RE = re.compile(r"^(\d+)-(.+)\.md$")
@@ -175,17 +175,13 @@ def check_chapters(chapters: Sequence[Chapter]):
             straight_only.append(ch["num"])
         elif curly:
             curly_only.append(ch["num"])
-        lines = ch["text"].splitlines()
-        in_fence = [False] * len(lines)  # lines inside a fenced code block, fences included
-        fenced = False
-        for i, line in enumerate(lines):
-            if line.lstrip().startswith("```"):
-                fenced = not fenced
-                in_fence[i] = True
-            else:
-                in_fence[i] = fenced
+        lines = text.splitlines()
+        in_fence: set[int] = set()  # lines inside a fenced code block, fences included
+        for m in FENCE_RE.finditer(text):
+            first = text.count("\n", 0, m.start())
+            in_fence.update(range(first, first + m.group().rstrip("\n").count("\n") + 1))
         for i in range(1, len(lines)):
-            if in_fence[i] or in_fence[i - 1]:
+            if i in in_fence or (i - 1) in in_fence:
                 continue
             if HR_RE.match(lines[i]) and lines[i - 1].strip() and not HR_RE.match(lines[i - 1]):
                 chapter_warn(

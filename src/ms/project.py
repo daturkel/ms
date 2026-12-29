@@ -78,13 +78,13 @@ def cmd_snapshot(args: Namespace, root: Path):
     snap_dir = root / args.snapshots
     snap_dir.mkdir(parents=True, exist_ok=True)
     out = snap_dir / f"snapshot-{stamp}.zip"
-    skip_dirs = {args.out, args.snapshots, ".git", "__pycache__"}
+    skip_dirs = [(root / d).resolve() for d in (args.out, args.snapshots, ".git", "__pycache__")]
     files = 0
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for p in sorted(root.rglob("*")):
-            rel = p.relative_to(root)
-            if p.is_dir() or rel.parts[0] in skip_dirs:
+            if p.is_dir() or any(p.resolve().is_relative_to(d) for d in skip_dirs):
                 continue
+            rel = p.relative_to(root)
             z.write(p, rel.as_posix())
             files += 1
     ok(f"snapshot {out.relative_to(root)} ({count(files, 'file')})")

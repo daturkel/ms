@@ -38,6 +38,10 @@ def test_quotes_see_across_emphasis_and_skip_code():
     assert plain('"*Run,*" he said -- `"raw" --x`') == '“Run,” he said – "raw" --x'
 
 
+def test_ellipsis_is_converted_outside_code():
+    assert plain("Wait... `...`") == "Wait… ..."
+
+
 def test_links_and_lists():
     assert plain("See [the *map*](http://x.test).") == "See the map."
     blocks, _ = to_blocks("3. c\n4. d\n\n- e\n    - f")

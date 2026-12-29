@@ -81,4 +81,8 @@ def cmd_lint(args: Namespace, root: Path) -> int:
     for _, path, fixed, _ in changes:
         path.write_text(fixed, encoding="utf-8")
     ok(f"rewrote {len(changes)} file(s)")
-    return 0
+    reset_warnings()
+    load(args, root)
+    for name, path in files:
+        check_leftovers(name, path.read_text(encoding="utf-8"))
+    return 1 if has_warnings() else 0

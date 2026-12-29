@@ -49,6 +49,26 @@ def template_file(args: argparse.Namespace, root: Path) -> Path:
     return root / args.template
 
 
+def _check_type(key: str, value: object, default: object, cfg_name: str):
+    """Raise BuildError if a value in ms.toml doesn't match the expected type."""
+    if key == "address":
+        valid = isinstance(value, str) or (
+            isinstance(value, list) and all(isinstance(x, str) for x in value)
+        )
+        expected = "a string or list of strings"
+    elif isinstance(default, bool):
+        valid = isinstance(value, bool)
+        expected = "true or false"
+    elif isinstance(default, list):
+        valid = isinstance(value, list) and all(isinstance(x, str) for x in value)
+        expected = "a list of strings"
+    else:
+        valid = isinstance(value, type(default))
+        expected = f"a {type(default).__name__}"
+    if not valid:
+        raise BuildError(f"{cfg_name}: `{key}` must be {expected}, not {value!r}")
+
+
 def resolve(raw: dict[str, Any], root: Path) -> argparse.Namespace:
     """Merge command-line values over ms.toml over built-in defaults."""
     args = argparse.Namespace(**raw)
@@ -63,6 +83,8 @@ def resolve(raw: dict[str, Any], root: Path) -> argparse.Namespace:
         unknown = set(cfg) - set(DEFAULTS)
         if unknown:
             raise BuildError(f"unknown key(s) in {cfg_path.name}: {', '.join(sorted(unknown))}")
+        for key, value in cfg.items():
+            _check_type(key, value, DEFAULTS[key], cfg_path.name)
     for key, default in DEFAULTS.items():
         if getattr(args, key, None) is None:
             setattr(args, key, cfg.get(key, default))
