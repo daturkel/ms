@@ -208,7 +208,7 @@ def text_of(el: Element) -> Iterator[str]:
 
 
 def dashes(text: str) -> str:
-    return text.replace("---", "—").replace("--", "–")
+    return text.replace("---", "—").replace("--", "–").replace("...", "…")
 
 
 def tidy(runs: list[Run]) -> list[Run]:
